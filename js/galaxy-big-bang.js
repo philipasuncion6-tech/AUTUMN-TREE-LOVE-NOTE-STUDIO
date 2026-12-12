@@ -50,23 +50,30 @@
       bg.fillStyle=haze;
       bg.fillRect(0,0,width,height);
     }
-    bg.save();
-    bg.globalAlpha=.19;
-    for(let band=0;band<11;band++){
-      const y=height*(.13+band*.073);
-      const hue=[275,195,325,165,42,235,300,180,55,255,190][band];
-      const grad=bg.createLinearGradient(0,y-30,width,y+30);
-      grad.addColorStop(0,"hsla("+hue+",92%,67%,0)");
-      grad.addColorStop(.5,"hsla("+hue+",92%,67%,.38)");
-      grad.addColorStop(1,"hsla("+(hue+28)+",92%,67%,0)");
-      bg.strokeStyle=grad;
-      bg.lineWidth=20+(band%3)*10;
-      bg.beginPath();
-      bg.moveTo(-20,y);
-      bg.bezierCurveTo(width*.25,y-48,width*.67,y+46,width+20,y-20);
-      bg.stroke();
+    // Three luminous, curved nebula arms share one spiral axis.
+    const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
+    const armHues=[278,190,326];
+    for(let arm=0;arm<3;arm++){
+      const startAngle=arm*Math.PI*2/3;
+      for(const layer of [{w:38,a:.10},{w:20,a:.16},{w:7,a:.24}]){
+        bg.save(); bg.globalAlpha=layer.a;
+        const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
+        grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
+        grad.addColorStop(.48,"hsla("+(armHues[arm]+22)+",100%,72%,.85)");
+        grad.addColorStop(1,"hsla("+(armHues[arm]+65)+",95%,68%,0)");
+        bg.strokeStyle=grad; bg.lineWidth=layer.w; bg.lineCap="round";
+        bg.beginPath();
+        for(let step=0;step<=180;step++){
+          const t=.18+step/180*4.35*Math.PI;
+          const r=4*Math.exp(.19*t);
+          const ang=t+startAngle;
+          const x=cx+Math.cos(ang)*r*1.35;
+          const y=cy+Math.sin(ang)*r;
+          if(step===0) bg.moveTo(x,y); else bg.lineTo(x,y);
+        }
+        bg.stroke(); bg.restore();
+      }
     }
-    bg.restore();
     const dust=bg.createRadialGradient(width*.5,height*.48,unit*.08,width*.5,height*.48,unit*.72);
     dust.addColorStop(0,"rgba(255,255,255,.035)");
     dust.addColorStop(1,"rgba(0,0,0,.28)");
@@ -86,19 +93,11 @@
     backgroundCanvas.height = Math.round(height * ratio);
     backgroundCtx.setTransform(ratio,0,0,ratio,0,0);
     paintNebulaBackground();
-    stars = Array.from({length: 260}, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - .5) * 1.8,
-      vy: (Math.random() - .5) * 1.8,
-      ax: 2 + Math.random() * 9,
-      ay: 2 + Math.random() * 9,
-      fx: .018 + Math.random() * .045,
-      fy: .016 + Math.random() * .04,
-      phase: Math.random() * Math.PI * 2,
-      turn: Math.random() * Math.PI * 2,
-      size: .5 + Math.random() * 1.8,
-      twinkle: Math.random() * 6.28
+    stars = Array.from({length: 300}, (_,i) => ({
+      arm:i%3, t:.28+Math.random()*4.15*Math.PI,
+      phase:Math.random()*Math.PI*2, speed:.075+Math.random()*.045,
+      wobble:Math.random()*Math.PI*2, size:.55+Math.random()*1.35,
+      twinkle:Math.random()*6.28
     }));
   }
 
@@ -107,18 +106,20 @@
     ctx.drawImage(backgroundCanvas,0,0,width,height);
     const elapsed=(now-start)/1000;
 
-    // Independent slow-moving particles and cosmic dust overlay.
+    // Particles travel on the same three spiral arms as the nebula artwork.
+    const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
     for(const star of stars){
-      const x=(((star.x+star.vx*elapsed+Math.sin(elapsed*star.fx+star.phase)*star.ax)%width)+width)%width;
-      const y=(((star.y+star.vy*elapsed+Math.cos(elapsed*star.fy+star.turn)*star.ay)%height)+height)%height;
-      const alpha=.25+.55*Math.abs(Math.sin(now*.00035+star.twinkle));
+      const t=star.t+elapsed*star.speed;
+      const r=Math.min(maxR*.94,4*Math.exp(.19*t));
+      const angle=t+star.arm*Math.PI*2/3+Math.sin(elapsed*.32+star.wobble)*.035;
+      const radial=r+Math.sin(elapsed*.55+star.phase)*2.4;
+      const x=cx+Math.cos(angle)*radial*1.35;
+      const y=cy+Math.sin(angle)*radial;
+      const alpha=.34+.55*Math.abs(Math.sin(now*.00035+star.twinkle));
       ctx.globalAlpha=alpha;
       ctx.fillStyle=["#fff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"][Math.floor(star.twinkle*3)%7];
-      ctx.shadowColor=ctx.fillStyle;
-      ctx.shadowBlur=3+star.size*2;
-      ctx.beginPath();
-      ctx.arc(x,y,star.size*.72,0,Math.PI*2);
-      ctx.fill();
+      ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=3+star.size*2;
+      ctx.beginPath(); ctx.arc(x,y,star.size*.72,0,Math.PI*2); ctx.fill();
     }
     ctx.globalAlpha=1;
     ctx.shadowBlur=0;
