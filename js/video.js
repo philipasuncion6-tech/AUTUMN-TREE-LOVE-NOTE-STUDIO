@@ -18,6 +18,10 @@ async function createAutumnTreeVideo() {
   canvas.width = 540;
   canvas.height = 960;
   const ctx = canvas.getContext("2d");
+  const galaxyBackground = document.createElement("canvas");
+  galaxyBackground.width = 540;
+  galaxyBackground.height = 960;
+  const galaxyBgCtx = galaxyBackground.getContext("2d");
 
   const recipient =
     document.getElementById("recipient").value.trim() || "Someone Special";
@@ -100,82 +104,78 @@ async function createAutumnTreeVideo() {
       return lines;
     }
 
+    function paintGalaxyBackground() {
+      const bg=galaxyBgCtx;
+      const base=bg.createLinearGradient(0,0,540,960);
+      base.addColorStop(0,"#050817"); base.addColorStop(.36,"#11102f");
+      base.addColorStop(.7,"#091b30"); base.addColorStop(1,"#080817");
+      bg.fillStyle=base; bg.fillRect(0,0,540,960);
+      // Fixed painterly nebula artwork, rendered once and reused for every frame.
+      const clouds=[
+        [145,350,410,"rgba(115,55,230,.43)"],[390,430,385,"rgba(20,150,235,.38)"],
+        [260,650,365,"rgba(230,45,155,.33)"],[105,690,315,"rgba(30,205,175,.29)"],
+        [435,245,335,"rgba(245,165,65,.28)"],[275,220,305,"rgba(105,120,255,.31)"],
+        [210,505,250,"rgba(255,125,190,.18)"]
+      ];
+      for(const c of clouds){
+        const haze=bg.createRadialGradient(c[0],c[1],2,c[0],c[1],c[2]);
+        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].replace(/\\.\\d+\\)$/, ".14)"));
+        haze.addColorStop(1,"rgba(5,8,23,0)");
+        bg.fillStyle=haze; bg.fillRect(0,0,540,960);
+      }
+      bg.save(); bg.globalAlpha=.2;
+      for(let band=0;band<11;band++){
+        const y=125+band*74,hue=[275,195,325,165,42,235,300,180,55,255,190][band];
+        const grad=bg.createLinearGradient(0,y-30,540,y+30);
+        grad.addColorStop(0,"hsla("+hue+",92%,67%,0)");
+        grad.addColorStop(.5,"hsla("+hue+",92%,67%,.4)");
+        grad.addColorStop(1,"hsla("+(hue+28)+",92%,67%,0)");
+        bg.strokeStyle=grad; bg.lineWidth=22+(band%3)*10;
+        bg.beginPath(); bg.moveTo(-20,y); bg.bezierCurveTo(135,y-48,350,y+46,560,y-20); bg.stroke();
+      }
+      bg.restore();
+      const dust=bg.createRadialGradient(270,460,80,270,460,690);
+      dust.addColorStop(0,"rgba(255,255,255,.035)"); dust.addColorStop(1,"rgba(0,0,0,.3)");
+      bg.fillStyle=dust; bg.fillRect(0,0,540,960);
+    }
+    if(theme==="galaxy") paintGalaxyBackground();
+
     function draw(elapsed) {
       const seconds = elapsed / 1000;
 
       if (theme === "galaxy") {
-        // Quiet, natural cosmic breathing: no camera zoom and no hard orbit geometry.
-        const cycle = (seconds % 60) / 60;
-        const breath = 1 + Math.sin(cycle * Math.PI * 2) * .008;
-        const bg = ctx.createLinearGradient(0, 0, 540, 960);
-        bg.addColorStop(0, "#050817"); bg.addColorStop(.34, "#10102c");
-        bg.addColorStop(.68, "#091b30"); bg.addColorStop(1, "#080817");
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, 540, 960);
-
-        // Rich, overlapping nebula clouds: the galaxy itself carries the color.
-        const clouds = [
-          [145 + Math.sin(seconds * .018) * 12, 350 + Math.cos(seconds * .014) * 14, 360, "rgba(115,55,230,.38)"],
-          [390 + Math.cos(seconds * .016) * 14, 430 + Math.sin(seconds * .013) * 12, 345, "rgba(20,150,235,.34)"],
-          [260 + Math.sin(seconds * .012 + 1) * 15, 620 + Math.cos(seconds * .015) * 12, 330, "rgba(230,45,155,.29)"],
-          [105 + Math.cos(seconds * .011) * 12, 690 + Math.sin(seconds * .017) * 14, 280, "rgba(30,205,175,.24)"],
-          [435 + Math.sin(seconds * .014 + 2) * 12, 245 + Math.cos(seconds * .012) * 14, 300, "rgba(245,165,65,.24)"],
-          [275 + Math.cos(seconds * .01) * 12, 220 + Math.sin(seconds * .016) * 12, 275, "rgba(105,120,255,.27)"]
-        ];
-        for (const cloud of clouds) {
-          const haze = ctx.createRadialGradient(cloud[0], cloud[1], 2, cloud[0], cloud[1], cloud[2] * breath);
-          haze.addColorStop(0, cloud[3]); haze.addColorStop(.45, cloud[3].replace(/\.\d+\)$/, ".12)"));
-          haze.addColorStop(1, "rgba(5,8,23,0)");
-          ctx.fillStyle = haze; ctx.fillRect(0, 80, 540, 800);
+        // Fixed nebula background; only particles and comets animate above it.
+        ctx.drawImage(galaxyBackground,0,0,540,960);
+        const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
+        for(let i=0;i<300;i++){
+          const seed=i*127.1;
+          const rand=n=>{const v=Math.sin(seed+n*78.233)*43758.5453;return v-Math.floor(v);};
+          const baseX=rand(1)*540,baseY=90+rand(2)*790;
+          const vx=(rand(3)-.5)*2.4,vy=(rand(4)-.5)*2.4;
+          const phaseA=rand(5)*Math.PI*2,phaseB=rand(6)*Math.PI*2;
+          const fx=.018+rand(7)*.045,fy=.016+rand(8)*.04;
+          const ampX=2+rand(9)*10,ampY=2+rand(10)*10;
+          const x=(((baseX+vx*seconds+Math.sin(seconds*fx+phaseA)*ampX)%540)+540)%540;
+          const y=(((baseY+vy*seconds+Math.cos(seconds*fy+phaseB)*ampY)%960)+960)%960;
+          const shimmer=.22+.55*Math.abs(Math.sin(seconds*(.22+rand(11)*.35)+phaseA));
+          const color=particleColors[i%particleColors.length],radius=.45+rand(12)*1.05;
+          ctx.globalAlpha=shimmer;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=2+radius*2;
+          ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
         }
-
-        // Soft, irregular nebula filaments — painterly color, not orbit lines.
-        ctx.save(); ctx.globalAlpha = .18;
-        for (let band = 0; band < 10; band++) {
-          const y = 150 + band * 72 + Math.sin(seconds * .022 + band) * 8;
-          const hue = [275,195,325,165,42,235,300,180,55,255][band];
-          const gradient = ctx.createLinearGradient(0, y - 24, 540, y + 24);
-          gradient.addColorStop(0, "hsla(" + hue + ",90%,65%,0)");
-          gradient.addColorStop(.5, "hsla(" + hue + ",90%,65%,.35)");
-          gradient.addColorStop(1, "hsla(" + (hue + 35) + ",90%,65%,0)");
-          ctx.strokeStyle = gradient; ctx.lineWidth = 20 + (band % 3) * 8;
-          ctx.beginPath(); ctx.moveTo(-20, y);
-          ctx.bezierCurveTo(135, y - 42, 350, y + 48, 560, y - 18); ctx.stroke();
-        }
-        ctx.restore();
-
-        // Fine stars and cosmic dust drift gently in many independent directions.
-        const particleColors = ["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
-        for (let i = 0; i < 300; i++) {
-          const seed = i * 127.1;
-          const rand = n => { const v = Math.sin(seed + n * 78.233) * 43758.5453; return v - Math.floor(v); };
-          const baseX = rand(1) * 540, baseY = 90 + rand(2) * 790;
-          const vx = (rand(3) - .5) * 2.4, vy = (rand(4) - .5) * 2.4;
-          const phaseA = rand(5) * Math.PI * 2, phaseB = rand(6) * Math.PI * 2;
-          const fx = .018 + rand(7) * .045, fy = .016 + rand(8) * .04;
-          const ampX = 2 + rand(9) * 10, ampY = 2 + rand(10) * 10;
-          const x = (((baseX + vx * seconds + Math.sin(seconds * fx + phaseA) * ampX) % 540) + 540) % 540;
-          const y = (((baseY + vy * seconds + Math.cos(seconds * fy + phaseB) * ampY) % 960) + 960) % 960;
-          const shimmer = .22 + .55 * Math.abs(Math.sin(seconds * (.22 + rand(11) * .35) + phaseA));
-          const color = particleColors[i % particleColors.length], radius = .45 + rand(12) * 1.05;
-          ctx.globalAlpha = shimmer; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 2 + radius * 2;
-          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-
-        // Four faint comets glide slowly on separate, slightly curved tracks.
-        for (let i = 0; i < 4; i++) {
-          const speed = 9 + i * 2.4, span = 540 + 960 * .35;
-          const x = ((seconds * speed + i * span * .29) % span) - 960 * .18;
-          const y = 190 + i * 145 + Math.sin(seconds * .045 + i * 2) * 105;
-          const tail = 44 + i * 9;
-          const gradient = ctx.createLinearGradient(x - tail, y - tail * .28, x, y);
-          gradient.addColorStop(0, "rgba(140,210,255,0)");
-          gradient.addColorStop(.65, ["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
-          gradient.addColorStop(1, "rgba(255,255,255,.95)");
-          ctx.strokeStyle = gradient; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x - tail, y - tail * .28); ctx.lineTo(x, y); ctx.stroke();
-          ctx.fillStyle = "#fff"; ctx.shadowColor = ["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i]; ctx.shadowBlur = 7;
-          ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.globalAlpha=1;ctx.shadowBlur=0;
+        // Four comets travel independently over the static nebula artwork.
+        for(let i=0;i<4;i++){
+          const speed=9+i*2.4,span=540+960*.35;
+          const x=((seconds*speed+i*span*.29)%span)-960*.18;
+          const y=190+i*145+Math.sin(seconds*.045+i*2)*105,tail=44+i*9;
+          const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
+          gradient.addColorStop(0,"rgba(140,210,255,0)");
+          gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+          gradient.addColorStop(1,"rgba(255,255,255,.95)");
+          ctx.strokeStyle=gradient;ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(x-tail,y-tail*.28);ctx.lineTo(x,y);ctx.stroke();
+          ctx.fillStyle="#fff";ctx.shadowColor=["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i];ctx.shadowBlur=7;
+          ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
         }
       } else {
         // Original four theme scenes are retained.
