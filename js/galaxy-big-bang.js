@@ -124,19 +124,40 @@
     ctx.globalAlpha=1;
     ctx.shadowBlur=0;
 
-    // Comets are separate overlay objects, gliding slowly across the fixed artwork.
-    for(let i=0;i<4;i++){
-      const speed=9+i*2.4;
+    // Foreground diamond dust: crisp, independently twinkling points above the spiral.
+    for(let i=0;i<96;i++){
+      const seed=i*91.73;
+      const rand=n=>{const q=Math.sin(seed+n*41.17)*43758.5453;return q-Math.floor(q);};
+      const drift=elapsed*(3+rand(1)*5);
+      const x=(rand(2)*width+Math.sin(elapsed*.10+seed)*5+width+drift)%width;
+      const y=(rand(3)*height+height+Math.cos(elapsed*.08+seed)*4)%height;
+      const pulse=Math.pow(Math.max(0,Math.sin(elapsed*(.65+rand(4)*1.25)+seed)),5);
+      const radius=.65+rand(5)*.75;
+      ctx.globalAlpha=.20+pulse*.78;
+      ctx.fillStyle=["#ffffff","#bdf6ff","#e9d5ff","#ffe5b8","#aaffec","#ffc7e9"][i%6];
+      ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=2+pulse*7;
+      ctx.fillRect(x-radius*.5,y-radius*.5,radius,radius);
+      if(pulse>.58){
+        ctx.globalAlpha=pulse*.72;ctx.lineWidth=.65;ctx.strokeStyle=ctx.fillStyle;
+        ctx.beginPath();ctx.moveTo(x-3.2-pulse*2,y);ctx.lineTo(x+3.2+pulse*2,y);
+        ctx.moveTo(x,y-3.2-pulse*2);ctx.lineTo(x,y+3.2+pulse*2);ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+    // More gentle foreground comets, staggered so they never form a crowded band.
+    for(let i=0;i<8;i++){
+      const speed=7+i*1.65;
       const span=width+height*.35;
-      const x=((elapsed*speed+i*span*.29)%span)-height*.18;
-      const y=height*(.18+i*.19)+Math.sin(elapsed*.045+i*2)*height*.12;
-      const tail=42+i*9;
+      const x=((elapsed*speed+i*span*.137)%span)-height*.18;
+      const y=height*(.12+i*.105)+Math.sin(elapsed*.045+i*2)*height*.10;
+      const tail=34+i*5;
       const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
       gradient.addColorStop(0,"rgba(140,210,255,0)");
       gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
       gradient.addColorStop(1,"rgba(255,255,255,.95)");
       ctx.strokeStyle=gradient;
-      ctx.lineWidth=2.2;
+      ctx.lineWidth=i<4?2.2:1.45;
       ctx.beginPath();
       ctx.moveTo(x-tail,y-tail*.28);
       ctx.lineTo(x,y);
