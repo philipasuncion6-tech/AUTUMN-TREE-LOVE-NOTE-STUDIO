@@ -1,0 +1,41 @@
+name: Galaxy Big Bang browser and MP4 test
+
+on:
+  push:
+    branches:
+      - prototype/galaxy-big-bang
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-mp4-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out prototype branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/app.js
+          node --check js/video.js
+          node --check js/galaxy-big-bang.js
+      - name: Run browser selection and MP4 export test
+        run: node scripts/test-galaxy-big-bang.mjs
+      - name: Upload generated MP4 and browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-big-bang-browser-test
+          path: test-output/
+          if-no-files-found: warn
+          retention-days: 7
