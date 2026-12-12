@@ -65,7 +65,7 @@
         bg.beginPath();
         for(let step=0;step<=180;step++){
           const t=.18+step/180*4.35*Math.PI;
-          const r=4*Math.exp(.19*t);
+          const r=7*Math.exp(.30*t);
           const ang=t+startAngle;
           const x=cx+Math.cos(ang)*r*1.35;
           const y=cy+Math.sin(ang)*r;
@@ -109,8 +109,8 @@
     // Particles travel on the same three spiral arms as the nebula artwork.
     const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
     for(const star of stars){
-      const t=star.t+elapsed*star.speed;
-      const r=Math.min(maxR*.94,4*Math.exp(.19*t));
+      const t=.28+((star.t-.28+elapsed*star.speed)%(4.15*Math.PI));
+      const r=Math.min(maxR*.94,7*Math.exp(.30*t));
       const angle=t+star.arm*Math.PI*2/3+Math.sin(elapsed*.32+star.wobble)*.035;
       const radial=r+Math.sin(elapsed*.55+star.phase)*2.4;
       const x=cx+Math.cos(angle)*radial*1.35;
