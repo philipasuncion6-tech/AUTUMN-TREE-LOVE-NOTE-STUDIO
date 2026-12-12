@@ -168,11 +168,31 @@ async function createAutumnTreeVideo() {
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
         }
         ctx.globalAlpha=1;ctx.shadowBlur=0;
-        // Four comets travel independently over the static nebula artwork.
-        for(let i=0;i<4;i++){
-          const speed=9+i*2.4,span=540+960*.35;
-          const x=((seconds*speed+i*span*.29)%span)-960*.18;
-          const y=190+i*145+Math.sin(seconds*.045+i*2)*105,tail=44+i*9;
+        // Fine foreground diamond particles add depth without hiding the spiral colors.
+        for(let i=0;i<96;i++){
+          const seed=i*91.73;
+          const rand=n=>{const q=Math.sin(seed+n*41.17)*43758.5453;return q-Math.floor(q);};
+          const drift=seconds*(3+rand(1)*5);
+          const x=(rand(2)*540+Math.sin(seconds*.10+seed)*5+540+drift)%540;
+          const y=(rand(3)*960+960+Math.cos(seconds*.08+seed)*4)%960;
+          const pulse=Math.pow(Math.max(0,Math.sin(seconds*(.65+rand(4)*1.25)+seed)),5);
+          const radius=.65+rand(5)*.75;
+          ctx.globalAlpha=.20+pulse*.78;
+          ctx.fillStyle=["#ffffff","#bdf6ff","#e9d5ff","#ffe5b8","#aaffec","#ffc7e9"][i%6];
+          ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=2+pulse*7;
+          ctx.fillRect(x-radius*.5,y-radius*.5,radius,radius);
+          if(pulse>.58){
+            ctx.globalAlpha=pulse*.72;ctx.lineWidth=.65;ctx.strokeStyle=ctx.fillStyle;
+            ctx.beginPath();ctx.moveTo(x-3.2-pulse*2,y);ctx.lineTo(x+3.2+pulse*2,y);
+            ctx.moveTo(x,y-3.2-pulse*2);ctx.lineTo(x,y+3.2+pulse*2);ctx.stroke();
+          }
+        }
+        ctx.globalAlpha=1;ctx.shadowBlur=0;
+        // Eight soft comets drift across the foreground in staggered paths.
+        for(let i=0;i<8;i++){
+          const speed=7+i*1.65,span=540+960*.35;
+          const x=((seconds*speed+i*span*.137)%span)-960*.18;
+          const y=115+i*100+Math.sin(seconds*.045+i*2)*96,tail=34+i*5;
           const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
           gradient.addColorStop(0,"rgba(140,210,255,0)");
           gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
