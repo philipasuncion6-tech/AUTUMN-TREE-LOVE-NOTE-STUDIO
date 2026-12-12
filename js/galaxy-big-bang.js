@@ -106,13 +106,24 @@
     document.getElementById("sceneTitle").textContent = "A Universe of Possibilities";
     document.getElementById("sceneDescription").textContent = "A radiant Big Bang blooms into stars, nebulae, and endless wonder.";
     document.querySelector(".scene-bottom").textContent = "✦ FROM A SINGLE SPARK, A GALAXY IS BORN ✦";
+    const videoHeading = document.querySelector(".video-studio h2");
+    const videoButton = document.getElementById("videoBtn");
+    if (videoHeading) videoHeading.textContent = "Create a Galaxy Memory";
+    if (videoButton) videoButton.textContent = "Create Galaxy Big Bang MP4";
     start = performance.now();
     if (reduced) draw(start);
   }
 
   card.addEventListener("click", selectGalaxy);
   document.querySelectorAll('.theme-card:not([data-theme="galaxy"])').forEach(item => {
-    item.addEventListener("click", () => document.body.classList.remove("theme-galaxy"));
+    item.addEventListener("click", () => {
+      document.body.classList.remove("theme-galaxy");
+      const videoHeading = document.querySelector(".video-studio h2");
+      const videoButton = document.getElementById("videoBtn");
+      const name = item.querySelector("strong")?.textContent || "Autumn Tree";
+      if (videoHeading) videoHeading.textContent = "Make an " + name + " Memory";
+      if (videoButton) videoButton.textContent = "Create " + name + " MP4";
+    });
   });
   window.addEventListener("resize", resize);
   resize();
