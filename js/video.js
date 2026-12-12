@@ -104,95 +104,79 @@ async function createAutumnTreeVideo() {
       const seconds = elapsed / 1000;
 
       if (theme === "galaxy") {
-        // Oscillating Universe: a continuous expansion/contraction cycle.
-        const cycle = (seconds % 12) / 12;
-        const wave = (1 - Math.cos(cycle * Math.PI * 2)) / 2;
-        const expansion = .22 + wave * .88;
-        const pulse = Math.pow(1 - wave, 3);
-        const cx = 270, cy = 405;
-        const bg = ctx.createLinearGradient(0, 0, 0, 960);
-        bg.addColorStop(0, "#02030b"); bg.addColorStop(.48, "#111744"); bg.addColorStop(1, "#03040d");
+        // Quiet, natural cosmic breathing: no camera zoom and no hard orbit geometry.
+        const cycle = (seconds % 60) / 60;
+        const breath = 1 + Math.sin(cycle * Math.PI * 2) * .008;
+        const bg = ctx.createLinearGradient(0, 0, 540, 960);
+        bg.addColorStop(0, "#050817"); bg.addColorStop(.34, "#10102c");
+        bg.addColorStop(.68, "#091b30"); bg.addColorStop(1, "#080817");
         ctx.fillStyle = bg; ctx.fillRect(0, 0, 540, 960);
 
-        // Layered, shifting nebula clouds in violet, blue, magenta, cyan and gold.
+        // Rich, overlapping nebula clouds: the galaxy itself carries the color.
         const clouds = [
-          [cx - 90 * expansion, cy - 45, 310 * expansion, "rgba(155,75,255,.30)"],
-          [cx + 105 * expansion, cy + 30, 275 * expansion, "rgba(30,190,255,.24)"],
-          [cx, cy + 105 * expansion, 250 * expansion, "rgba(255,65,170,.20)"],
-          [cx - 15, cy - 115 * expansion, 210 * expansion, "rgba(255,190,75,.16)"]
+          [145 + Math.sin(seconds * .018) * 12, 350 + Math.cos(seconds * .014) * 14, 360, "rgba(115,55,230,.38)"],
+          [390 + Math.cos(seconds * .016) * 14, 430 + Math.sin(seconds * .013) * 12, 345, "rgba(20,150,235,.34)"],
+          [260 + Math.sin(seconds * .012 + 1) * 15, 620 + Math.cos(seconds * .015) * 12, 330, "rgba(230,45,155,.29)"],
+          [105 + Math.cos(seconds * .011) * 12, 690 + Math.sin(seconds * .017) * 14, 280, "rgba(30,205,175,.24)"],
+          [435 + Math.sin(seconds * .014 + 2) * 12, 245 + Math.cos(seconds * .012) * 14, 300, "rgba(245,165,65,.24)"],
+          [275 + Math.cos(seconds * .01) * 12, 220 + Math.sin(seconds * .016) * 12, 275, "rgba(105,120,255,.27)"]
         ];
         for (const cloud of clouds) {
-          const haze = ctx.createRadialGradient(cloud[0], cloud[1], 2, cloud[0], cloud[1], cloud[2]);
-          haze.addColorStop(0, cloud[3]); haze.addColorStop(1, "rgba(5,8,23,0)");
-          ctx.fillStyle = haze; ctx.fillRect(0, 75, 540, 690);
+          const haze = ctx.createRadialGradient(cloud[0], cloud[1], 2, cloud[0], cloud[1], cloud[2] * breath);
+          haze.addColorStop(0, cloud[3]); haze.addColorStop(.45, cloud[3].replace(/\.\d+\)$/, ".12)"));
+          haze.addColorStop(1, "rgba(5,8,23,0)");
+          ctx.fillStyle = haze; ctx.fillRect(0, 80, 540, 800);
         }
 
-        // Nested energy shells breathe outward and inward together.
-        for (let i = 0; i < 7; i++) {
-          const radius = (28 + i * 23) * (.42 + expansion * 1.55);
-          ctx.beginPath(); ctx.ellipse(cx, cy, radius, radius * .69, cycle * Math.PI * 2 + i * .08, 0, Math.PI * 2);
-          ctx.strokeStyle = ["rgba(255,194,105,.48)","rgba(75,220,255,.46)","rgba(207,125,255,.48)","rgba(255,95,190,.38)"][i % 4];
-          ctx.lineWidth = 1.2 + pulse * 2.8; ctx.shadowColor = i % 2 ? "#55cfff" : "#c18bff"; ctx.shadowBlur = 14 + pulse * 12; ctx.stroke();
+        // Soft, irregular nebula filaments — painterly color, not orbit lines.
+        ctx.save(); ctx.globalAlpha = .18;
+        for (let band = 0; band < 10; band++) {
+          const y = 150 + band * 72 + Math.sin(seconds * .022 + band) * 8;
+          const hue = [275,195,325,165,42,235,300,180,55,255][band];
+          const gradient = ctx.createLinearGradient(0, y - 24, 540, y + 24);
+          gradient.addColorStop(0, "hsla(" + hue + ",90%,65%,0)");
+          gradient.addColorStop(.5, "hsla(" + hue + ",90%,65%,.35)");
+          gradient.addColorStop(1, "hsla(" + (hue + 35) + ",90%,65%,0)");
+          ctx.strokeStyle = gradient; ctx.lineWidth = 20 + (band % 3) * 8;
+          ctx.beginPath(); ctx.moveTo(-20, y);
+          ctx.bezierCurveTo(135, y - 42, 350, y + 48, 560, y - 18); ctx.stroke();
         }
-        ctx.shadowBlur = 0;
+        ctx.restore();
 
-        // Independent particle fields: varied velocity, curved drift and color.
-        // The universe breathes as a whole, but particles do not travel in one direction.
-        const particleColors = ["#ffffff","#b8f2ff","#e2c4ff","#ffd99b","#79ffe1","#ff82d5","#a6a0ff","#ffad78"];
-        for (let i = 0; i < 280; i++) {
+        // Fine stars and cosmic dust drift gently in many independent directions.
+        const particleColors = ["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
+        for (let i = 0; i < 300; i++) {
           const seed = i * 127.1;
-          const rand = n => {
-            const v = Math.sin(seed + n * 78.233) * 43758.5453;
-            return v - Math.floor(v);
-          };
-          const baseX = rand(1) * 540;
-          const baseY = 95 + rand(2) * 690;
-          const vx = (rand(3) - .5) * 30;
-          const vy = (rand(4) - .5) * 30;
-          const phaseA = rand(5) * Math.PI * 2;
-          const phaseB = rand(6) * Math.PI * 2;
-          const fx = .22 + rand(7) * .62;
-          const fy = .18 + rand(8) * .58;
-          const ampX = 10 + rand(9) * 42;
-          const ampY = 10 + rand(10) * 48;
-          const breathe = .88 + expansion * .24;
-          const driftX = vx * seconds + Math.sin(seconds * fx + phaseA) * ampX
-            + Math.cos(seconds * fy * .7 + phaseB) * ampX * .38;
-          const driftY = vy * seconds + Math.cos(seconds * fy + phaseB) * ampY
-            + Math.sin(seconds * fx * .8 + phaseA) * ampY * .42;
-          const x = ((((baseX - cx) * breathe + cx + driftX) % 540) + 540) % 540;
-          const y = ((((baseY - cy) * breathe + cy + driftY) % 960) + 960) % 960;
-          const shimmer = .3 + .7 * Math.abs(Math.sin(seconds * (1.4 + rand(11) * 2.2) + phaseA));
-          const color = particleColors[i % particleColors.length];
-          const radius = .7 + rand(12) * 1.7;
-          ctx.globalAlpha = shimmer;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = radius * .75;
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 5 + radius * 3;
-          ctx.beginPath();
-          ctx.moveTo(x - vx * .32, y - vy * .32);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+          const rand = n => { const v = Math.sin(seed + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+          const baseX = rand(1) * 540, baseY = 90 + rand(2) * 790;
+          const vx = (rand(3) - .5) * 2.4, vy = (rand(4) - .5) * 2.4;
+          const phaseA = rand(5) * Math.PI * 2, phaseB = rand(6) * Math.PI * 2;
+          const fx = .018 + rand(7) * .045, fy = .016 + rand(8) * .04;
+          const ampX = 2 + rand(9) * 10, ampY = 2 + rand(10) * 10;
+          const x = (((baseX + vx * seconds + Math.sin(seconds * fx + phaseA) * ampX) % 540) + 540) % 540;
+          const y = (((baseY + vy * seconds + Math.cos(seconds * fy + phaseB) * ampY) % 960) + 960) % 960;
+          const shimmer = .22 + .55 * Math.abs(Math.sin(seconds * (.22 + rand(11) * .35) + phaseA));
+          const color = particleColors[i % particleColors.length], radius = .45 + rand(12) * 1.05;
+          ctx.globalAlpha = shimmer; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 2 + radius * 2;
+          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1; ctx.shadowBlur = 0;
 
-        const coreRadius = 76 + pulse * 42 + (1 - expansion) * 15;
-        const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreRadius);
-        core.addColorStop(0, "rgba(255,255,255,1)");
-        core.addColorStop(.12, "rgba(255,226,170,.96)");
-        core.addColorStop(.32, "rgba(255,116,205,.62)");
-        core.addColorStop(.58, "rgba(112,170,255,.34)");
-        core.addColorStop(1, "rgba(100,90,255,0)");
-        ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, coreRadius * 1.2, 0, Math.PI * 2); ctx.fill();
-
-        // A subtle luminous shockwave accentuates each renewed expansion.
-        const shock = (cycle * 2) % 1;
-        const shockRadius = 18 + shock * 440;
-        ctx.beginPath(); ctx.arc(cx, cy, shockRadius, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(255,225,190," + ((1 - shock) * .22) + ")";
-        ctx.lineWidth = 2; ctx.stroke();
+        // Four faint comets glide slowly on separate, slightly curved tracks.
+        for (let i = 0; i < 4; i++) {
+          const speed = 9 + i * 2.4, span = 540 + 960 * .35;
+          const x = ((seconds * speed + i * span * .29) % span) - 960 * .18;
+          const y = 190 + i * 145 + Math.sin(seconds * .045 + i * 2) * 105;
+          const tail = 44 + i * 9;
+          const gradient = ctx.createLinearGradient(x - tail, y - tail * .28, x, y);
+          gradient.addColorStop(0, "rgba(140,210,255,0)");
+          gradient.addColorStop(.65, ["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+          gradient.addColorStop(1, "rgba(255,255,255,.95)");
+          ctx.strokeStyle = gradient; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x - tail, y - tail * .28); ctx.lineTo(x, y); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.shadowColor = ["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i]; ctx.shadowBlur = 7;
+          ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        }
       } else {
         // Original four theme scenes are retained.
         const bg = ctx.createLinearGradient(0, 0, 0, 960);
