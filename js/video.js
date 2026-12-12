@@ -134,7 +134,7 @@ async function createAutumnTreeVideo() {
           grad.addColorStop(1,"hsla("+(armHues[arm]+65)+",95%,68%,0)");
           bg.strokeStyle=grad;bg.lineWidth=layer.w;bg.lineCap="round";bg.beginPath();
           for(let step=0;step<=180;step++){
-            const t=.18+step/180*4.35*Math.PI,r=4*Math.exp(.19*t),ang=t+arm*Math.PI*2/3;
+            const t=.18+step/180*4.35*Math.PI,r=7*Math.exp(.30*t),ang=t+arm*Math.PI*2/3;
             const x=cx+Math.cos(ang)*r*1.35,y=cy+Math.sin(ang)*r;
             if(step===0)bg.moveTo(x,y);else bg.lineTo(x,y);
           }
@@ -158,7 +158,7 @@ async function createAutumnTreeVideo() {
           const seed=i*127.1;
           const rand=n=>{const q=Math.sin(seed+n*78.233)*43758.5453;return q-Math.floor(q);};
           const arm=i%3,t0=.28+rand(1)*4.15*Math.PI,phase=rand(2)*Math.PI*2;
-          const t=t0+seconds*(.075+rand(3)*.045);
+          const t=.28+((t0-.28+seconds*(.075+rand(3)*.045))%(4.15*Math.PI));
           const r=Math.min(405,4*Math.exp(.19*t))+Math.sin(seconds*.55+phase)*2.4;
           const angle=t+arm*Math.PI*2/3+Math.sin(seconds*.32+phase)*.035;
           const x=270+Math.cos(angle)*r*1.35,y=480+Math.sin(angle)*r;
