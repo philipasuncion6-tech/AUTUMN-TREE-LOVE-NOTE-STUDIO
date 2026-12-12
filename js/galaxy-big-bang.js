@@ -30,12 +30,12 @@
     stars = Array.from({length: 260}, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - .5) * 22,
-      vy: (Math.random() - .5) * 22,
-      ax: 8 + Math.random() * 34,
-      ay: 8 + Math.random() * 34,
-      fx: .12 + Math.random() * .55,
-      fy: .12 + Math.random() * .55,
+      vx: (Math.random() - .5) * 1.8,
+      vy: (Math.random() - .5) * 1.8,
+      ax: 2 + Math.random() * 9,
+      ay: 2 + Math.random() * 9,
+      fx: .018 + Math.random() * .045,
+      fy: .016 + Math.random() * .04,
       phase: Math.random() * Math.PI * 2,
       turn: Math.random() * Math.PI * 2,
       size: .5 + Math.random() * 1.8,
@@ -44,68 +44,86 @@
   }
   function draw(now) {
     ctx.clearRect(0, 0, width, height);
-    const phase = ((now - start) % 12000) / 12000;
-    const wave = (1 - Math.cos(phase * Math.PI * 2)) / 2;
-    const expansion = .22 + wave * .88;
-    const pulse = Math.pow(1 - wave, 3);
-    const cx = width / 2, cy = height / 2;
-    const unit = Math.max(width, height);
-
+    const elapsed = (now - start) / 1000;
+    const breathe = 1 + Math.sin(elapsed * .035) * .008;
+    const drift = elapsed * .18;
     const clouds = [
-      [cx - width * .17 * expansion, cy - height * .06, unit * .48 * expansion, "rgba(155,75,255,.30)"],
-      [cx + width * .19 * expansion, cy + height * .04, unit * .43 * expansion, "rgba(30,190,255,.24)"],
-      [cx, cy + height * .14 * expansion, unit * .39 * expansion, "rgba(255,65,170,.20)"],
-      [cx - width * .03, cy - height * .16 * expansion, unit * .32 * expansion, "rgba(255,190,75,.16)"]
+      [width * (.28 + Math.sin(elapsed * .018) * .018), height * (.42 + Math.cos(elapsed * .014) * .02), unit * .62, "rgba(104,55,220,.34)"],
+      [width * (.68 + Math.cos(elapsed * .016) * .02), height * (.48 + Math.sin(elapsed * .013) * .018), unit * .58, "rgba(25,155,235,.29)"],
+      [width * (.48 + Math.sin(elapsed * .012 + 1) * .025), height * (.70 + Math.cos(elapsed * .015) * .02), unit * .52, "rgba(230,55,160,.25)"],
+      [width * (.20 + Math.cos(elapsed * .011) * .02), height * (.72 + Math.sin(elapsed * .017) * .02), unit * .43, "rgba(35,205,175,.20)"],
+      [width * (.78 + Math.sin(elapsed * .014 + 2) * .02), height * (.27 + Math.cos(elapsed * .012) * .02), unit * .46, "rgba(245,165,65,.20)"],
+      [width * (.52 + Math.cos(elapsed * .01) * .02), height * (.25 + Math.sin(elapsed * .016) * .02), unit * .42, "rgba(110,125,255,.22)"]
     ];
     for (const cloud of clouds) {
-      const haze = ctx.createRadialGradient(cloud[0], cloud[1], 2, cloud[0], cloud[1], cloud[2]);
-      haze.addColorStop(0, cloud[3]); haze.addColorStop(1, "rgba(5,8,23,0)");
-      ctx.fillStyle = haze; ctx.fillRect(0, 0, width, height);
+      const haze = ctx.createRadialGradient(cloud[0], cloud[1], 2, cloud[0], cloud[1], cloud[2] * breathe);
+      haze.addColorStop(0, cloud[3]);
+      haze.addColorStop(.42, cloud[3].replace(/\.\d+\)$/, ".10)"));
+      haze.addColorStop(1, "rgba(5,8,23,0)");
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, width, height);
     }
 
-    for (let ring = 0; ring < 7; ring++) {
-      const radius = (unit * (.035 + ring * .027)) * (.42 + expansion * 1.55);
+    // Fine, painterly nebula filaments — diffuse color, never hard orbit rings.
+    ctx.save();
+    ctx.globalAlpha = .16;
+    for (let band = 0; band < 9; band++) {
+      const y = height * (.16 + band * .085) + Math.sin(elapsed * .025 + band) * 9;
+      const hue = [275,195,325,165,42,235,300,180,55][band];
+      const gradient = ctx.createLinearGradient(0, y - 24, width, y + 24);
+      gradient.addColorStop(0, "hsla(" + hue + ",90%,65%,0)");
+      gradient.addColorStop(.5, "hsla(" + hue + ",90%,65%,.32)");
+      gradient.addColorStop(1, "hsla(" + (hue + 35) + ",90%,65%,0)");
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = 18 + (band % 3) * 9;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, radius, radius * .69, phase * Math.PI * 2 + ring * .08, 0, Math.PI * 2);
-      ctx.strokeStyle = ["rgba(255,194,105,.48)","rgba(75,220,255,.46)","rgba(207,125,255,.48)","rgba(255,95,190,.38)"][ring % 4];
-      ctx.lineWidth = 1.2 + pulse * 2.8;
-      ctx.shadowColor = ring % 2 ? "#55cfff" : "#c18bff";
-      ctx.shadowBlur = 14 + pulse * 12;
+      ctx.moveTo(-20, y);
+      ctx.bezierCurveTo(width * .28, y - 42, width * .62, y + 48, width + 20, y - 18);
       ctx.stroke();
     }
+    ctx.restore();
+
+    for (const star of stars) {
+      const x = (((star.x + star.vx * elapsed + Math.sin(elapsed * star.fx + star.phase) * star.ax) % width) + width) % width;
+      const y = (((star.y + star.vy * elapsed + Math.cos(elapsed * star.fy + star.turn) * star.ay) % height) + height) % height;
+      const alpha = .25 + .55 * Math.abs(Math.sin(now * .00035 + star.twinkle));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ["#fff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"][Math.floor(star.twinkle * 3) % 7];
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 3 + star.size * 2;
+      ctx.beginPath();
+      ctx.arc(x, y, star.size * .72, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
 
-    const coreRadius = 48 + pulse * 30 + (1 - expansion) * 15;
-    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreRadius);
-    core.addColorStop(0, "rgba(255,255,255,1)");
-    core.addColorStop(.12, "rgba(255,226,170,.96)");
-    core.addColorStop(.32, "rgba(255,116,205,.62)");
-    core.addColorStop(.58, "rgba(112,170,255,.34)");
-    core.addColorStop(1, "rgba(100,90,255,0)");
-    ctx.fillStyle = core;
-    ctx.beginPath(); ctx.arc(cx, cy, coreRadius * 1.2, 0, Math.PI * 2); ctx.fill();
-
-    const elapsed = (now - start) / 1000;
-    for (const star of stars) {
-      // Each particle follows its own curved, multidirectional path.
-      const breathe = .88 + expansion * .24;
-      const driftX = star.vx * elapsed + Math.sin(elapsed * star.fx + star.phase) * star.ax;
-      const driftY = star.vy * elapsed + Math.cos(elapsed * star.fy + star.turn) * star.ay;
-      const x = ((((star.x - cx) * breathe + cx + driftX) % width) + width) % width;
-      const y = ((((star.y - cy) * breathe + cy + driftY) % height) + height) % height;
-      const alpha = .3 + .7 * Math.abs(Math.sin(now * .0015 + star.twinkle));
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = ["#fff","#b8f2ff","#e2c4ff","#ffd99b","#79ffe1","#ff82d5","#a6a0ff"][Math.floor(star.twinkle * 3) % 7];
-      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 5 + star.size * 3;
-      ctx.beginPath(); ctx.arc(x, y, star.size, 0, Math.PI * 2); ctx.fill();
+    // A few quiet comets glide slowly across independent paths.
+    for (let i = 0; i < 4; i++) {
+      const speed = 9 + i * 2.4;
+      const span = width + height * .35;
+      const travel = ((elapsed * speed + i * span * .29) % span) - height * .18;
+      const x = travel;
+      const y = height * (.18 + i * .19) + Math.sin(elapsed * .045 + i * 2) * height * .12;
+      const tail = 42 + i * 9;
+      const gradient = ctx.createLinearGradient(x - tail, y - tail * .28, x, y);
+      gradient.addColorStop(0, "rgba(140,210,255,0)");
+      gradient.addColorStop(.65, ["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+      gradient.addColorStop(1, "rgba(255,255,255,.95)");
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - tail, y - tail * .28);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.shadowColor = ["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i];
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
     }
-    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-
-    const shock = (phase * 2) % 1;
-    ctx.beginPath(); ctx.arc(cx, cy, unit * (.025 + shock * .58), 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(255,225,190," + ((1 - shock) * .22) + ")";
-    ctx.lineWidth = 2; ctx.stroke();
-
     if (!reduced) requestAnimationFrame(draw);
   }
 
