@@ -45,7 +45,7 @@
     for (const cloud of clouds) {
       const haze=bg.createRadialGradient(cloud[0],cloud[1],2,cloud[0],cloud[1],cloud[2]);
       haze.addColorStop(0,cloud[3]);
-      haze.addColorStop(.43,cloud[3].replace(/\\.\\d+\\)$/, ".13)"));
+      haze.addColorStop(.43,cloud[3].slice(0,cloud[3].lastIndexOf(","))+",.13)");
       haze.addColorStop(1,"rgba(5,8,23,0)");
       bg.fillStyle=haze;
       bg.fillRect(0,0,width,height);
