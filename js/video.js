@@ -136,19 +136,45 @@ async function createAutumnTreeVideo() {
         }
         ctx.shadowBlur = 0;
 
-        // Stable star seeds orbit while their radial distance oscillates with the universe.
-        for (let i = 0; i < 240; i++) {
+        // Independent particle fields: varied velocity, curved drift and color.
+        // The universe breathes as a whole, but particles do not travel in one direction.
+        const particleColors = ["#ffffff","#b8f2ff","#e2c4ff","#ffd99b","#79ffe1","#ff82d5","#a6a0ff","#ffad78"];
+        for (let i = 0; i < 280; i++) {
           const seed = i * 127.1;
-          const angle = (seed % 628) / 100 + seconds * (.018 + (i % 9) * .002);
-          const base = 24 + ((seed * 19.7) % 1) * 410;
-          const radius = base * (.34 + expansion * .94);
-          const x = cx + Math.cos(angle) * radius;
-          const y = cy + Math.sin(angle) * radius * .68;
-          const shimmer = .3 + .7 * Math.abs(Math.sin(seconds * 2.1 + i * .7));
+          const rand = n => {
+            const v = Math.sin(seed + n * 78.233) * 43758.5453;
+            return v - Math.floor(v);
+          };
+          const baseX = rand(1) * 540;
+          const baseY = 95 + rand(2) * 690;
+          const vx = (rand(3) - .5) * 30;
+          const vy = (rand(4) - .5) * 30;
+          const phaseA = rand(5) * Math.PI * 2;
+          const phaseB = rand(6) * Math.PI * 2;
+          const fx = .22 + rand(7) * .62;
+          const fy = .18 + rand(8) * .58;
+          const ampX = 10 + rand(9) * 42;
+          const ampY = 10 + rand(10) * 48;
+          const breathe = .88 + expansion * .24;
+          const driftX = vx * seconds + Math.sin(seconds * fx + phaseA) * ampX
+            + Math.cos(seconds * fy * .7 + phaseB) * ampX * .38;
+          const driftY = vy * seconds + Math.cos(seconds * fy + phaseB) * ampY
+            + Math.sin(seconds * fx * .8 + phaseA) * ampY * .42;
+          const x = ((((baseX - cx) * breathe + cx + driftX) % 540) + 540) % 540;
+          const y = ((((baseY - cy) * breathe + cy + driftY) % 960) + 960) % 960;
+          const shimmer = .3 + .7 * Math.abs(Math.sin(seconds * (1.4 + rand(11) * 2.2) + phaseA));
+          const color = particleColors[i % particleColors.length];
+          const radius = .7 + rand(12) * 1.7;
           ctx.globalAlpha = shimmer;
-          ctx.fillStyle = ["#ffffff","#b8f2ff","#e2c4ff","#ffd99b"][i % 4];
-          ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 4 + (i % 4) * 2;
-          ctx.beginPath(); ctx.arc(x, y, .65 + (i % 5) * .3, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = radius * .75;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 5 + radius * 3;
+          ctx.beginPath();
+          ctx.moveTo(x - vx * .32, y - vy * .32);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
         }
         ctx.globalAlpha = 1; ctx.shadowBlur = 0;
 
