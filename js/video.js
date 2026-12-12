@@ -123,17 +123,24 @@ async function createAutumnTreeVideo() {
         haze.addColorStop(1,"rgba(5,8,23,0)");
         bg.fillStyle=haze; bg.fillRect(0,0,540,960);
       }
-      bg.save(); bg.globalAlpha=.2;
-      for(let band=0;band<11;band++){
-        const y=125+band*74,hue=[275,195,325,165,42,235,300,180,55,255,190][band];
-        const grad=bg.createLinearGradient(0,y-30,540,y+30);
-        grad.addColorStop(0,"hsla("+hue+",92%,67%,0)");
-        grad.addColorStop(.5,"hsla("+hue+",92%,67%,.4)");
-        grad.addColorStop(1,"hsla("+(hue+28)+",92%,67%,0)");
-        bg.strokeStyle=grad; bg.lineWidth=22+(band%3)*10;
-        bg.beginPath(); bg.moveTo(-20,y); bg.bezierCurveTo(135,y-48,350,y+46,560,y-20); bg.stroke();
+      // Three luminous nebula arms, painted along the shared spiral axis.
+      const cx=270,cy=480,maxR=440,armHues=[278,190,326];
+      for(let arm=0;arm<3;arm++){
+        for(const layer of [{w:42,a:.11},{w:22,a:.17},{w:8,a:.25}]){
+          bg.save();bg.globalAlpha=layer.a;
+          const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
+          grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
+          grad.addColorStop(.48,"hsla("+(armHues[arm]+22)+",100%,72%,.85)");
+          grad.addColorStop(1,"hsla("+(armHues[arm]+65)+",95%,68%,0)");
+          bg.strokeStyle=grad;bg.lineWidth=layer.w;bg.lineCap="round";bg.beginPath();
+          for(let step=0;step<=180;step++){
+            const t=.18+step/180*4.35*Math.PI,r=4*Math.exp(.19*t),ang=t+arm*Math.PI*2/3;
+            const x=cx+Math.cos(ang)*r*1.35,y=cy+Math.sin(ang)*r;
+            if(step===0)bg.moveTo(x,y);else bg.lineTo(x,y);
+          }
+          bg.stroke();bg.restore();
+        }
       }
-      bg.restore();
       const dust=bg.createRadialGradient(270,460,80,270,460,690);
       dust.addColorStop(0,"rgba(255,255,255,.035)"); dust.addColorStop(1,"rgba(0,0,0,.3)");
       bg.fillStyle=dust; bg.fillRect(0,0,540,960);
@@ -149,16 +156,14 @@ async function createAutumnTreeVideo() {
         const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
         for(let i=0;i<300;i++){
           const seed=i*127.1;
-          const rand=n=>{const v=Math.sin(seed+n*78.233)*43758.5453;return v-Math.floor(v);};
-          const baseX=rand(1)*540,baseY=90+rand(2)*790;
-          const vx=(rand(3)-.5)*2.4,vy=(rand(4)-.5)*2.4;
-          const phaseA=rand(5)*Math.PI*2,phaseB=rand(6)*Math.PI*2;
-          const fx=.018+rand(7)*.045,fy=.016+rand(8)*.04;
-          const ampX=2+rand(9)*10,ampY=2+rand(10)*10;
-          const x=(((baseX+vx*seconds+Math.sin(seconds*fx+phaseA)*ampX)%540)+540)%540;
-          const y=(((baseY+vy*seconds+Math.cos(seconds*fy+phaseB)*ampY)%960)+960)%960;
-          const shimmer=.22+.55*Math.abs(Math.sin(seconds*(.22+rand(11)*.35)+phaseA));
-          const color=particleColors[i%particleColors.length],radius=.45+rand(12)*1.05;
+          const rand=n=>{const q=Math.sin(seed+n*78.233)*43758.5453;return q-Math.floor(q);};
+          const arm=i%3,t0=.28+rand(1)*4.15*Math.PI,phase=rand(2)*Math.PI*2;
+          const t=t0+seconds*(.075+rand(3)*.045);
+          const r=Math.min(405,4*Math.exp(.19*t))+Math.sin(seconds*.55+phase)*2.4;
+          const angle=t+arm*Math.PI*2/3+Math.sin(seconds*.32+phase)*.035;
+          const x=270+Math.cos(angle)*r*1.35,y=480+Math.sin(angle)*r;
+          const shimmer=.28+.58*Math.abs(Math.sin(seconds*(.22+rand(4)*.35)+phase));
+          const color=particleColors[i%particleColors.length],radius=.45+rand(5)*1.05;
           ctx.globalAlpha=shimmer;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=2+radius*2;
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
         }
