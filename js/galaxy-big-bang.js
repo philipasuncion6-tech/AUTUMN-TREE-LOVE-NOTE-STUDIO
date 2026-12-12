@@ -45,6 +45,7 @@
   function draw(now) {
     ctx.clearRect(0, 0, width, height);
     const elapsed = (now - start) / 1000;
+    const unit = Math.max(width, height);
     const breathe = 1 + Math.sin(elapsed * .035) * .008;
     const drift = elapsed * .18;
     const clouds = [
