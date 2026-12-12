@@ -27,10 +27,17 @@
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    stars = Array.from({length: 190}, () => ({
-      angle: Math.random() * Math.PI * 2,
-      radius: Math.random() * Math.max(width, height) * .72,
-      speed: .08 + Math.random() * .48,
+    stars = Array.from({length: 260}, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - .5) * 22,
+      vy: (Math.random() - .5) * 22,
+      ax: 8 + Math.random() * 34,
+      ay: 8 + Math.random() * 34,
+      fx: .12 + Math.random() * .55,
+      fy: .12 + Math.random() * .55,
+      phase: Math.random() * Math.PI * 2,
+      turn: Math.random() * Math.PI * 2,
       size: .5 + Math.random() * 1.8,
       twinkle: Math.random() * 6.28
     }));
@@ -78,14 +85,17 @@
     ctx.fillStyle = core;
     ctx.beginPath(); ctx.arc(cx, cy, coreRadius * 1.2, 0, Math.PI * 2); ctx.fill();
 
+    const elapsed = (now - start) / 1000;
     for (const star of stars) {
-      const radius = star.radius * (.34 + expansion * .94);
-      const angle = star.angle + (now - start) * .000035 * (star.speed * 5);
-      const x = cx + Math.cos(angle) * radius;
-      const y = cy + Math.sin(angle) * radius * .58;
+      // Each particle follows its own curved, multidirectional path.
+      const breathe = .88 + expansion * .24;
+      const driftX = star.vx * elapsed + Math.sin(elapsed * star.fx + star.phase) * star.ax;
+      const driftY = star.vy * elapsed + Math.cos(elapsed * star.fy + star.turn) * star.ay;
+      const x = ((((star.x - cx) * breathe + cx + driftX) % width) + width) % width;
+      const y = ((((star.y - cy) * breathe + cy + driftY) % height) + height) % height;
       const alpha = .3 + .7 * Math.abs(Math.sin(now * .0015 + star.twinkle));
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = ["#fff","#b8f2ff","#e2c4ff","#ffd99b"][Math.floor(star.twinkle) % 4];
+      ctx.fillStyle = ["#fff","#b8f2ff","#e2c4ff","#ffd99b","#79ffe1","#ff82d5","#a6a0ff"][Math.floor(star.twinkle * 3) % 7];
       ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 5 + star.size * 3;
       ctx.beginPath(); ctx.arc(x, y, star.size, 0, Math.PI * 2); ctx.fill();
     }
