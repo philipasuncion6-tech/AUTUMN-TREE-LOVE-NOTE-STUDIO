@@ -119,7 +119,7 @@ async function createAutumnTreeVideo() {
       ];
       for(const c of clouds){
         const haze=bg.createRadialGradient(c[0],c[1],2,c[0],c[1],c[2]);
-        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].replace(/\\.\\d+\\)$/, ".14)"));
+        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(","))+",.14)");
         haze.addColorStop(1,"rgba(5,8,23,0)");
         bg.fillStyle=haze; bg.fillRect(0,0,540,960);
       }
