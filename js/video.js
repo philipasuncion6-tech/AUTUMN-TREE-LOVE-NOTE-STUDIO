@@ -29,7 +29,8 @@ async function createAutumnTreeVideo() {
     autumn: {label:"Autumn Love", title:"AUTUMN TREE", subtitle:"A FAMILY MOMENT", colors:["#512b24","#a44e29","#251d20"], glow:"255,190,85", particles:["🍁","🍂","🍃"], filename:"Autumn-Love-Note",image:"assets/mother-daughter-autumn.jpg"},
     winter: {label:"Winter & Snow Bear", title:"WINTER WISHES", subtitle:"A COZY SNOWY MOMENT", colors:["#102b49","#4f83b5","#14243b"], glow:"185,225,255", particles:["❄️","❅","❆"], filename:"Winter-Snow-Bear-Love-Note",image:"assets/winter-snow-bear.svg"},
     flowers: {label:"Flowers Studio", title:"FLOWERS STUDIO", subtitle:"LET YOUR LOVE BLOSSOM", colors:["#54294c","#c66d91","#38233f"], glow:"255,190,220", particles:["🌷","🌸","🌼","🌺"], filename:"Flowers-Studio-Love-Note",image:"assets/flowers-studio.svg"},
-    garden: {label:"Romantic Garden", title:"ROMANTIC GARDEN", subtitle:"A ROSE GARDEN FOR TWO", colors:["#321d32","#8d3e61","#241b2c"], glow:"255,150,190", particles:["🌹","💗","🌿","🌸"], filename:"Romantic-Garden-Love-Note",image:"assets/romantic-garden.svg"}
+    garden: {label:"Romantic Garden", title:"ROMANTIC GARDEN", subtitle:"A ROSE GARDEN FOR TWO", colors:["#321d32","#8d3e61","#241b2c"], glow:"255,150,190", particles:["🌹","💗","🌿","🌸"], filename:"Romantic-Garden-Love-Note",image:"assets/romantic-garden.svg"},
+    galaxy: {label:"Galaxy Big Bang", title:"GALAXY BIG BANG", subtitle:"A UNIVERSE OF POSSIBILITIES", colors:["#050817","#18245a","#03040d"], glow:"160,145,255", particles:[], filename:"Galaxy-Big-Bang-Love-Note",image:null}
   };
   const themeConfig = themes[theme] || themes.autumn;
 
@@ -43,6 +44,7 @@ async function createAutumnTreeVideo() {
       const done = () => { if (!settled) { settled = true; resolve(); } };
       familyImage.onload = done;
       familyImage.onerror = () => { if (!settled) { settled = true; reject(new Error("Selected theme artwork could not be loaded.")); } };
+      if (!themeConfig.image) { done(); return; }
       familyImage.src = themeConfig.image;
       if (familyImage.complete && familyImage.naturalWidth) done();
     });
@@ -51,7 +53,7 @@ async function createAutumnTreeVideo() {
     // real autumn leaf symbols plus fresh green leaves.
     const leafSymbols = themeConfig.particles;
 
-    const leaves = Array.from({length: 38}, () => ({
+    const leaves = Array.from({length: theme === "galaxy" ? 0 : 38}, () => ({
       x: Math.random() * 540,
       y: Math.random() * 960,
       size: 10 + Math.random() * 15,
@@ -101,65 +103,61 @@ async function createAutumnTreeVideo() {
     function draw(elapsed) {
       const seconds = elapsed / 1000;
 
-      // Warm autumn sunset background
-      const bg = ctx.createLinearGradient(0, 0, 0, 960);
-      bg.addColorStop(0, themeConfig.colors[0]);
-      bg.addColorStop(.48, themeConfig.colors[1]);
-      bg.addColorStop(1, themeConfig.colors[2]);
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 540, 960);
-
-      // Golden sunset glow
-      const glow = ctx.createRadialGradient(
-        270, 420, 30, 270, 420, 440
-      );
-      glow.addColorStop(0, "rgba(" + themeConfig.glow + ",.35)");
-      glow.addColorStop(1, "rgba(" + themeConfig.glow + ",0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 100, 540, 650);
-
-      // Family artwork with gentle cinematic camera movement
-      const zoom = 1.015 + Math.sin(seconds * .45) * .012;
-      const w = 504 * zoom;
-      const h = 504 * zoom;
-      const x = (540 - w) / 2 + Math.sin(seconds * .3) * 2;
-      const y = 142 + (504 - h) / 2;
-
-      ctx.save();
-      roundedRect(13, 135, 514, 518, 20);
-      ctx.clip();
-      ctx.drawImage(familyImage, x, y, w, h);
-      ctx.restore();
-
-      // Golden frame
-      ctx.save();
-      ctx.strokeStyle = "#e9bd78";
-      ctx.lineWidth = 3;
-      roundedRect(13, 135, 514, 518, 20);
-      ctx.stroke();
-      ctx.restore();
-
-      // Animated foreground maple leaves
-      leaves.forEach(leaf => {
-        leaf.y += leaf.speed / 30;
-        leaf.x += Math.sin(seconds + leaf.angle) * leaf.drift / 30;
-        leaf.angle += leaf.spin / 30;
-
-        if (leaf.y > 980) {
-          leaf.y = -30;
-          leaf.x = Math.random() * 540;
+      if (theme === "galaxy") {
+        // Dedicated cosmic MP4 scene: repeating Big Bang pulse and expanding star field.
+        const bg = ctx.createLinearGradient(0, 0, 0, 960);
+        bg.addColorStop(0, "#02030b"); bg.addColorStop(.52, "#111744"); bg.addColorStop(1, "#03040d");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 540, 960);
+        const cycle = (seconds % 9) / 9, pulse = Math.pow(1 - cycle, 2), cx = 270, cy = 405;
+        const haze = ctx.createRadialGradient(cx, cy, 2, cx, cy, 390);
+        haze.addColorStop(0, "rgba(255,245,225," + (.22 + pulse * .3) + ")");
+        haze.addColorStop(.18, "rgba(153,116,255,.30)");
+        haze.addColorStop(.5, "rgba(51,103,220,.17)"); haze.addColorStop(1, "rgba(5,8,23,0)");
+        ctx.fillStyle = haze; ctx.fillRect(0, 75, 540, 690);
+        for (let i = 0; i < 5; i++) {
+          const radius = 20 + cycle * 420 + i * 34;
+          ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(185,165,255," + Math.max(.035, .42 - cycle * .34 - i * .065) + ")";
+          ctx.lineWidth = 1.5 + pulse * 2.5; ctx.shadowColor = "#a98bff"; ctx.shadowBlur = 18; ctx.stroke();
         }
-
-        drawFallingLeaf(
-          leaf.x, leaf.y, leaf.size, leaf.symbol, leaf.angle
-        );
-      });
+        ctx.shadowBlur = 0;
+        for (let i = 0; i < 220; i++) {
+          const seed = i * 127.1, angle = (seed % 628) / 100 + seconds * (.025 + (i % 7) * .003);
+          const base = ((seed * 19.7) % 1) * 430, radius = (base + seconds * (8 + i % 13)) % 460;
+          const x = cx + Math.cos(angle) * radius, y = cy + Math.sin(angle) * radius * .68;
+          ctx.globalAlpha = .35 + .65 * Math.abs(Math.sin(seconds * 2 + i));
+          ctx.fillStyle = i % 9 === 0 ? "#d8c7ff" : "#fff"; ctx.shadowColor = "#9fc5ff"; ctx.shadowBlur = 6;
+          ctx.beginPath(); ctx.arc(x, y, .7 + (i % 4) * .32, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+        const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 82 + pulse * 35);
+        core.addColorStop(0, "rgba(255,255,250,.98)"); core.addColorStop(.16, "rgba(255,218,180,.85)");
+        core.addColorStop(.42, "rgba(165,132,255,.5)"); core.addColorStop(1, "rgba(100,90,255,0)");
+        ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, 105 + pulse * 24, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Original four theme scenes are retained.
+        const bg = ctx.createLinearGradient(0, 0, 0, 960);
+        bg.addColorStop(0, themeConfig.colors[0]); bg.addColorStop(.48, themeConfig.colors[1]); bg.addColorStop(1, themeConfig.colors[2]);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 540, 960);
+        const glow = ctx.createRadialGradient(270, 420, 30, 270, 420, 440);
+        glow.addColorStop(0, "rgba(" + themeConfig.glow + ",.35)"); glow.addColorStop(1, "rgba(" + themeConfig.glow + ",0)");
+        ctx.fillStyle = glow; ctx.fillRect(0, 100, 540, 650);
+        const zoom = 1.015 + Math.sin(seconds * .45) * .012, w = 504 * zoom, h = 504 * zoom;
+        const x = (540 - w) / 2 + Math.sin(seconds * .3) * 2, y = 142 + (504 - h) / 2;
+        ctx.save(); roundedRect(13, 135, 514, 518, 20); ctx.clip(); ctx.drawImage(familyImage, x, y, w, h); ctx.restore();
+        ctx.save(); ctx.strokeStyle = "#e9bd78"; ctx.lineWidth = 3; roundedRect(13, 135, 514, 518, 20); ctx.stroke(); ctx.restore();
+        leaves.forEach(leaf => {
+          leaf.y += leaf.speed / 30; leaf.x += Math.sin(seconds + leaf.angle) * leaf.drift / 30; leaf.angle += leaf.spin / 30;
+          if (leaf.y > 980) { leaf.y = -30; leaf.x = Math.random() * 540; }
+          drawFallingLeaf(leaf.x, leaf.y, leaf.size, leaf.symbol, leaf.angle);
+        });
+      }
 
       // Title
       ctx.textAlign = "center";
       ctx.shadowColor = "#1e0d08";
       ctx.shadowBlur = 14;
-      ctx.fillStyle = "#ffe2ad";
+      ctx.fillStyle = theme === "galaxy" ? "#e5ddff" : "#ffe2ad";
       ctx.font = "bold 27px Georgia";
       ctx.fillText(themeConfig.title, 270, 53);
 
@@ -176,19 +174,19 @@ async function createAutumnTreeVideo() {
 
         ctx.shadowColor = "rgba(20,10,5,.4)";
         ctx.shadowBlur = 18;
-        ctx.fillStyle = "rgba(255,242,217,.96)";
-        ctx.strokeStyle = "#d7a65f";
+        ctx.fillStyle = theme === "galaxy" ? "rgba(237,235,255,.96)" : "rgba(255,242,217,.96)";
+        ctx.strokeStyle = theme === "galaxy" ? "#a995ff" : "#d7a65f";
         ctx.lineWidth = 2.5;
         roundedRect(28, 690, 484, 224, 20);
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        ctx.fillStyle = "#92572e";
+        ctx.fillStyle = theme === "galaxy" ? "#6952a8" : "#92572e";
         ctx.font = "bold 15px Georgia";
         ctx.fillText("A LITTLE NOTE FOR YOU", 270, 721);
 
-        ctx.fillStyle = "#633b27";
+        ctx.fillStyle = theme === "galaxy" ? "#342b58" : "#633b27";
         ctx.font = "bold 23px Georgia";
         ctx.fillText(recipient.slice(0, 30), 270, 755);
 
@@ -198,7 +196,7 @@ async function createAutumnTreeVideo() {
           ctx.fillText(line, 270, 790 + i * 25);
         });
 
-        ctx.fillStyle = "#a45b31";
+        ctx.fillStyle = theme === "galaxy" ? "#6550a0" : "#a45b31";
         ctx.font = "italic 16px Georgia";
         ctx.fillText("With love, always ♥", 270, 885);
 
