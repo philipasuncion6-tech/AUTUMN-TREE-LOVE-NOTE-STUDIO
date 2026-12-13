@@ -68,7 +68,7 @@ try {
   await page.waitForFunction(() => {
     const status = document.querySelector("#videoStatus")?.textContent || "";
     return status.includes("MP4 is ready") || status.includes("MP4 ERROR");
-  }, { timeout: 300000 });
+  }, undefined, { timeout: 300000 });
   const exportStatus = await page.locator("#videoStatus").textContent();
   if (!exportStatus.includes("MP4 is ready")) {
     throw new Error("MP4 export failed before download: " + exportStatus);
