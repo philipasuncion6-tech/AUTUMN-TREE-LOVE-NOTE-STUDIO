@@ -145,7 +145,8 @@ async function createAutumnTreeVideo() {
           bg.stroke();bg.restore();
         }
       }
-      const coreRadius=Math.min(540,960)*.115;\n      const core=bg.createRadialGradient(cx,cy,1,cx,cy,coreRadius);
+      const coreRadius=Math.min(540,960)*.115;
+      const core=bg.createRadialGradient(cx,cy,1,cx,cy,coreRadius);
       core.addColorStop(0,"rgba(255,255,255,.95)");
       core.addColorStop(.12,"rgba(220,235,255,.72)");
       core.addColorStop(.34,"rgba(155,135,255,.25)");
