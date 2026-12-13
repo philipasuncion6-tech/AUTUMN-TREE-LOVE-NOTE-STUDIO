@@ -75,6 +75,12 @@ async function createAutumnTreeVideo() {
       drift: 18 + Math.random() * 24,
       symbol: leafSymbols[Math.floor(Math.random() * leafSymbols.length)]
     }));
+    const galaxyFallingStars = Array.from({length: theme === "galaxy" ? 34 : 0}, () => ({
+      x:Math.random()*540, y:Math.random()*960,
+      speed:34+Math.random()*84, drift:(Math.random()-.5)*24,
+      tail:10+Math.random()*28, width:.7+Math.random()*.9,
+      hue:[190,215,270,315,45][Math.floor(Math.random()*5)]
+    }));
 
     function roundedRect(x, y, w, h, r) {
       ctx.beginPath();
@@ -231,6 +237,21 @@ async function createAutumnTreeVideo() {
           }
         }
         ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+        // Falling shooting stars are rendered into every recorded Galaxy MP4 frame.
+        for(const star of galaxyFallingStars){
+          star.x += star.drift/30;
+          star.y += star.speed/30;
+          if(star.y > 990){star.y=-star.tail;star.x=Math.random()*540;}
+          const color="hsla("+star.hue+",100%,82%,.92)";
+          const trail=ctx.createLinearGradient(star.x-star.drift*.012*star.tail,star.y-star.tail,star.x,star.y);
+          trail.addColorStop(0,"hsla("+star.hue+",100%,75%,0)");
+          trail.addColorStop(1,color);
+          ctx.strokeStyle=trail;ctx.lineWidth=star.width;ctx.shadowColor=color;ctx.shadowBlur=5;
+          ctx.beginPath();ctx.moveTo(star.x-star.drift*.012*star.tail,star.y-star.tail);ctx.lineTo(star.x,star.y);ctx.stroke();
+          ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(star.x,star.y,1.1,0,Math.PI*2);ctx.fill();
+        }
+        ctx.shadowBlur=0;
 
         // Eight comets cross the foreground at staggered heights and speeds.
         for(let i=0;i<8;i++){

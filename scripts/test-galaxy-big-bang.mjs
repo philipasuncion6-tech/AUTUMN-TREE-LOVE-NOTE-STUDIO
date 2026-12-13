@@ -125,6 +125,18 @@ try {
     throw new Error("Galaxy animation canvas is missing.");
   }
 
+  // A selected original theme must hide the Galaxy canvas completely.
+  await page.locator('.theme-card[data-theme="autumn"]').click();
+  const galaxyHidden = await page.locator("#galaxyBigBangCanvas").evaluate(el => getComputedStyle(el).display === "none");
+  if (!galaxyHidden || await page.locator("body").evaluate(el => el.classList.contains("theme-galaxy"))) {
+    throw new Error("Galaxy preview remained visible after selecting Autumn Love.");
+  }
+  // Switching back must restore Galaxy as the only active preview.
+  await page.locator('.theme-card[data-theme="galaxy"]').click();
+  if (!(await page.locator("body").evaluate(el => el.classList.contains("theme-galaxy")))) {
+    throw new Error("Galaxy theme did not reactivate after switching from Autumn Love.");
+  }
+
   await page.locator("#recipient").fill("Browser Test");
   await page.locator("#message").fill("Galaxy Big Bang MP4 browser verification.");
   const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
