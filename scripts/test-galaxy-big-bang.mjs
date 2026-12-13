@@ -147,8 +147,8 @@ try {
   if (bytes.length < 10000) throw new Error("MP4 output is unexpectedly small: " + bytes.length);
   if (bytes.toString("ascii", 4, 8) !== "ftyp") throw new Error("Downloaded file does not contain an MP4 ftyp signature.");
   const videoInfo = readMp4VideoInfo(bytes);
-  if (videoInfo.width !== 720 || videoInfo.height !== 1280) {
-    throw new Error("Unexpected MP4 resolution: " + videoInfo.width + "x" + videoInfo.height + " (expected 720x1280 test output).");
+  if (videoInfo.width !== 1080 || videoInfo.height !== 1920) {
+    throw new Error("Unexpected MP4 resolution: " + videoInfo.width + "x" + videoInfo.height + " (expected 1080x1920 test output).");
   }
   if (Math.abs(videoInfo.fps - 30) > 0.5) {
     throw new Error("Unexpected MP4 frame rate: " + videoInfo.fps.toFixed(3) + " FPS (expected 30 FPS).");
