@@ -1,4 +1,4 @@
-const CACHE_NAME = "autumn-tree-v18";
+const CACHE_NAME = "autumn-tree-v19";
 
 const LOCAL_FILES = [
   "./",
@@ -7,6 +7,9 @@ const LOCAL_FILES = [
   "./css/style.css",
   "./js/app.js",
   "./js/video.js",
+  "./js/winter-signature.js",
+  "./js/galaxy-big-bang.js",
+  "./css/galaxy-big-bang.css",
   "./assets/autumn-tree-bench.svg",
   "./assets/autumn-icon.svg",
   "./assets/mother-daughter-autumn.jpg",
