@@ -103,7 +103,8 @@
     foreground = Array.from({length: 170}, () => ({
       x:Math.random()*width, y:Math.random()*height,
       drift:8+Math.random()*24, phase:Math.random()*Math.PI*2,
-      size:.8+Math.random()*1.35, color:Math.floor(Math.random()*6),
+      size:.9+Math.random()*1.55, color:Math.floor(Math.random()*8),
+      shape:Math.random()<.58?"diamond":"orb",
       speed:.35+Math.random()*1.1
     }));
   }
@@ -148,16 +149,27 @@
       if(dust.y<-3){dust.y=height+3;dust.x=Math.random()*width;}
       const pulse=Math.pow(Math.max(0,Math.sin(elapsed*(1.1+dust.speed*.35)+dust.phase)),7);
       const radius=dust.size + pulse*1.05;
-      const colors=["#ffffff","#bdf6ff","#e9d5ff","#ffe5b8","#aaffec","#ffc7e9"];
+      const colors=["#ffffff","#4f9dff","#ff62b7","#ffd447","#8eeaff","#8fbdff","#d9e7ff","#f4a6ff"];
       const color=colors[dust.color];
-      ctx.globalAlpha=.30+pulse*.68;
+      ctx.globalAlpha=.42+pulse*.58;
       ctx.fillStyle=color;
       ctx.shadowColor=color;
-      ctx.shadowBlur=2+pulse*9;
-      ctx.fillRect(dust.x-radius*.5,dust.y-radius*.5,radius,radius);
+      ctx.shadowBlur=3+pulse*11;
+      if(dust.shape==="orb"){
+        const metal=ctx.createRadialGradient(dust.x-radius*.25,dust.y-radius*.3,.1,dust.x,dust.y,radius*1.15);
+        metal.addColorStop(0,"#ffffff");
+        metal.addColorStop(.28,color);
+        metal.addColorStop(1,"rgba(12,20,48,.18)");
+        ctx.fillStyle=metal;
+        ctx.beginPath();ctx.arc(dust.x,dust.y,radius*.72,0,Math.PI*2);ctx.fill();
+      }else{
+        ctx.save();ctx.translate(dust.x,dust.y);ctx.rotate(Math.PI/4);
+        ctx.fillRect(-radius*.42,-radius*.42,radius*.84,radius*.84);
+        ctx.restore();
+      }
       if(pulse>.55){
-        ctx.globalAlpha=pulse*.82;
-        ctx.lineWidth=.7;
+        ctx.globalAlpha=pulse*.92;
+        ctx.lineWidth=.85;
         ctx.strokeStyle=color;
         ctx.beginPath();
         ctx.moveTo(dust.x-3-pulse*3,dust.y);ctx.lineTo(dust.x+3+pulse*3,dust.y);
