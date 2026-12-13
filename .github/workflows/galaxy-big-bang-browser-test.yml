@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - prototype/galaxy-big-bang
+      - prototype/galaxy-oscillation-foreground
   workflow_dispatch:
 
 permissions:
