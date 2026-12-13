@@ -156,6 +156,14 @@ async function createAutumnTreeVideo() {
     function draw(elapsed) {
       const seconds = elapsed / 1000;
 
+      // Clear every frame before the breathing/rotation transform so old edge
+      // pixels cannot remain visible outside the transformed Galaxy background.
+      ctx.clearRect(0, 0, 540, 960);
+      if (theme === "galaxy") {
+        ctx.fillStyle = "#050817";
+        ctx.fillRect(0, 0, 540, 960);
+      }
+
       if (theme === "galaxy") {
         // Match the live preview: gently oscillating spiral and a layered star field.
         const cx=270,cy=480;
