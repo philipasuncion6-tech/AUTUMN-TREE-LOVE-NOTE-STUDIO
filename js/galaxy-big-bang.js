@@ -176,7 +176,7 @@
       const tail=34+i*5;
       const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
       gradient.addColorStop(0,"rgba(140,210,255,0)");
-      gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+      gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i%4]);
       gradient.addColorStop(1,"rgba(255,255,255,.95)");
       ctx.strokeStyle=gradient;
       ctx.lineWidth=i<4?2.2:1.45;
