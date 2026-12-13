@@ -6,6 +6,7 @@ on:
       - prototype/galaxy-big-bang
       - prototype/galaxy-oscillation-foreground
       - fix/galaxy-theme-flow-20261213
+      - fix/android-mp4-save-20261213
   workflow_dispatch:
 
 permissions:
