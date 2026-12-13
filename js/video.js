@@ -14,17 +14,22 @@ async function createAutumnTreeVideo() {
   videoBusy = true;
   button.disabled = true;
 
-  // 1080p output with the original 540x960 scene coordinates scaled cleanly.
+  // Use a lighter 720p profile on phones and retain 1080p on larger screens.
+  // Both profiles render the same 540x960 composition with clean integer scaling.
+  const mobileExport = window.matchMedia("(max-width: 600px), (pointer: coarse)").matches;
+  const outputWidth = mobileExport ? 720 : 1080;
+  const outputHeight = mobileExport ? 1280 : 1920;
+  const renderScale = outputWidth / 540;
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.width = outputWidth;
+  canvas.height = outputHeight;
   const ctx = canvas.getContext("2d");
-  ctx.scale(2, 2);
+  ctx.scale(renderScale, renderScale);
   const galaxyBackground = document.createElement("canvas");
-  galaxyBackground.width = 1080;
-  galaxyBackground.height = 1920;
+  galaxyBackground.width = outputWidth;
+  galaxyBackground.height = outputHeight;
   const galaxyBgCtx = galaxyBackground.getContext("2d");
-  galaxyBgCtx.scale(2, 2);
+  galaxyBgCtx.scale(renderScale, renderScale);
 
   const recipient =
     document.getElementById("recipient").value.trim() || "Someone Special";
@@ -44,7 +49,7 @@ async function createAutumnTreeVideo() {
   const familyImage = new Image();
 
   try {
-    status.textContent = "Preparing your " + themeConfig.label + " video scene...";
+    status.textContent = "Preparing your " + themeConfig.label + " " + (mobileExport ? "mobile 720p" : "1080p") + " video scene...";
 
     await new Promise((resolve, reject) => {
       let settled = false;
@@ -466,7 +471,7 @@ await ffmpeg.exec([
     }
 
     status.textContent =
-      "Recording your 15-second " + themeConfig.label + " video...";
+      "Recording your 15-second " + themeConfig.label + " " + (mobileExport ? "720p mobile" : "1080p") + " video...";
 
     recorder.start(250);
     requestAnimationFrame(animate);
