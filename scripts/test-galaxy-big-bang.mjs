@@ -166,7 +166,51 @@ try {
   const unexpected = pageErrors.filter(message => !message.includes("favicon.ico"));
   if (unexpected.length) throw new Error("Browser console/page errors: " + unexpected.join(" | "));
 
-  console.log("PASS: five themes displayed; Galaxy selected; 15-second recording completed; MP4 container, video track, resolution, frame rate, and duration verified.");
+  // Add a separate mobile-sized browser check. This emulates a phone viewport
+  // and touch input; it does not claim to measure a physical Android device.
+  const mobilePage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true
+  });
+  const mobileErrors = [];
+  mobilePage.on("pageerror", error => mobileErrors.push(error.message));
+  mobilePage.on("console", message => {
+    if (message.type() === "error") mobileErrors.push(message.text());
+  });
+  await mobilePage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+  await mobilePage.locator('.theme-card[data-theme="galaxy"]').click();
+  const mobileInfo = await mobilePage.evaluate(() => {
+    const canvas = document.querySelector("#galaxyBigBangCanvas");
+    const scene = document.querySelector("#scene");
+    const rect = scene.getBoundingClientRect();
+    return {
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      devicePixelRatio: window.devicePixelRatio,
+      canvasWidth: canvas?.width || 0,
+      canvasHeight: canvas?.height || 0,
+      sceneWidth: rect.width,
+      galaxyActive: document.body.classList.contains("theme-galaxy"),
+      exportButtonVisible: !!document.querySelector("#videoBtn") &&
+        document.querySelector("#videoBtn").getBoundingClientRect().width > 0
+    };
+  });
+  if (!mobileInfo.galaxyActive) throw new Error("Galaxy theme did not activate in mobile viewport.");
+  if (mobileInfo.documentWidth > mobileInfo.viewportWidth + 1) {
+    throw new Error("Mobile layout has horizontal overflow: " + JSON.stringify(mobileInfo));
+  }
+  if (!mobileInfo.canvasWidth || !mobileInfo.canvasHeight || mobileInfo.sceneWidth > mobileInfo.viewportWidth + 1) {
+    throw new Error("Galaxy canvas/scene sizing failed on mobile viewport: " + JSON.stringify(mobileInfo));
+  }
+  if (!mobileInfo.exportButtonVisible) throw new Error("MP4 export button is not visible in mobile viewport.");
+  await mobilePage.screenshot({ path: path.join(output, "galaxy-big-bang-mobile-390x844.png"), fullPage: true });
+  const mobileUnexpected = mobileErrors.filter(message => !message.includes("favicon.ico"));
+  if (mobileUnexpected.length) throw new Error("Mobile browser errors: " + mobileUnexpected.join(" | "));
+  await mobilePage.close();
+
+  console.log("PASS: desktop MP4 export verified; mobile 390x844 viewport, canvas sizing, theme selection, and export button visibility verified; 15-second recording completed; MP4 container, video track, resolution, frame rate, and duration verified.");
   console.log("MP4: " + download.suggestedFilename() + " (" + bytes.length + " bytes)");
   console.log("VIDEO: " + videoInfo.width + "x" + videoInfo.height + " @ " + videoInfo.fps.toFixed(3) + " FPS; " + videoInfo.durationSeconds.toFixed(2) + " seconds; " + videoInfo.sampleCount + " frames.");
 } catch (error) {
