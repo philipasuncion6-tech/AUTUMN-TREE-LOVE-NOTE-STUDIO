@@ -116,24 +116,24 @@ async function createAutumnTreeVideo() {
       // Fixed painterly nebula artwork, rendered once and reused for every frame.
       const unit=960;
       const clouds=[
-        [540*.27,960*.40,unit*.66,"rgba(115,55,230,.27)"],
-        [540*.70,960*.46,unit*.62,"rgba(20,150,235,.24)"],
-        [540*.48,960*.69,unit*.58,"rgba(230,45,155,.22)"],
-        [540*.18,960*.72,unit*.48,"rgba(30,205,175,.19)"],
-        [540*.82,960*.25,unit*.50,"rgba(245,165,65,.19)"],
-        [540*.52,960*.22,unit*.46,"rgba(105,120,255,.21)"],
-        [540*.38,960*.54,unit*.35,"rgba(255,125,190,.12)"]
+        [540*.27,960*.40,unit*.66,"rgba(115,55,230,.21)"],
+        [540*.70,960*.46,unit*.62,"rgba(20,150,235,.19)"],
+        [540*.48,960*.69,unit*.58,"rgba(230,45,155,.18)"],
+        [540*.18,960*.72,unit*.48,"rgba(30,205,175,.15)"],
+        [540*.82,960*.25,unit*.50,"rgba(245,165,65,.15)"],
+        [540*.52,960*.22,unit*.46,"rgba(105,120,255,.17)"],
+        [540*.38,960*.54,unit*.35,"rgba(255,125,190,.09)"]
       ];
       for(const c of clouds){
         const haze=bg.createRadialGradient(c[0],c[1],2,c[0],c[1],c[2]);
-        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(","))+",.13)");
+        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(","))+",.09)");
         haze.addColorStop(1,"rgba(5,8,23,0)");
         bg.fillStyle=haze; bg.fillRect(0,0,540,960);
       }
       // Three luminous nebula arms, painted along the shared spiral axis.
       const cx=270,cy=480,maxR=Math.min(540,960)*.46,armHues=[278,190,326];
       for(let arm=0;arm<3;arm++){
-        for(const layer of [{w:38,a:.055},{w:20,a:.10},{w:7,a:.19},{w:2.4,a:.48}]){
+        for(const layer of [{w:38,a:.035},{w:20,a:.075},{w:7,a:.19},{w:2.4,a:.48}]){
           bg.save();bg.globalAlpha=layer.a;
           const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
           grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
