@@ -75,6 +75,12 @@ async function createAutumnTreeVideo() {
       drift: 18 + Math.random() * 24,
       symbol: leafSymbols[Math.floor(Math.random() * leafSymbols.length)]
     }));
+    const galaxyFallingStars = Array.from({length: theme === "galaxy" ? 34 : 0}, () => ({
+      x:Math.random()*540, y:Math.random()*960,
+      speed:34+Math.random()*84, drift:(Math.random()-.5)*24,
+      tail:10+Math.random()*28, width:.7+Math.random()*.9,
+      hue:[190,215,270,315,45][Math.floor(Math.random()*5)]
+    }));
 
     function roundedRect(x, y, w, h, r) {
       ctx.beginPath();
@@ -231,6 +237,21 @@ async function createAutumnTreeVideo() {
           }
         }
         ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+        // Falling shooting stars are rendered into every recorded Galaxy MP4 frame.
+        for(const star of galaxyFallingStars){
+          star.x += star.drift/30;
+          star.y += star.speed/30;
+          if(star.y > 990){star.y=-star.tail;star.x=Math.random()*540;}
+          const color="hsla("+star.hue+",100%,82%,.92)";
+          const trail=ctx.createLinearGradient(star.x-star.drift*.012*star.tail,star.y-star.tail,star.x,star.y);
+          trail.addColorStop(0,"hsla("+star.hue+",100%,75%,0)");
+          trail.addColorStop(1,color);
+          ctx.strokeStyle=trail;ctx.lineWidth=star.width;ctx.shadowColor=color;ctx.shadowBlur=5;
+          ctx.beginPath();ctx.moveTo(star.x-star.drift*.012*star.tail,star.y-star.tail);ctx.lineTo(star.x,star.y);ctx.stroke();
+          ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(star.x,star.y,1.1,0,Math.PI*2);ctx.fill();
+        }
+        ctx.shadowBlur=0;
 
         // Eight comets cross the foreground at staggered heights and speeds.
         for(let i=0;i<8;i++){
@@ -425,19 +446,53 @@ await ffmpeg.exec([
         );
 
         const mp4Blob = new Blob([data], {type: "video/mp4"});
-        const url = URL.createObjectURL(mp4Blob);
-        const a = document.createElement("a");
+        if (!mp4Blob.size) throw new Error("MP4 conversion produced an empty file.");
 
-        a.href = url;
-        a.download = themeConfig.filename + ".mp4";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        const fileName = themeConfig.filename + ".mp4";
+        if (window.AndroidDownloader &&
+            typeof window.AndroidDownloader.startSave === "function" &&
+            typeof window.AndroidDownloader.appendBase64Chunk === "function" &&
+            typeof window.AndroidDownloader.finishSave === "function") {
+          status.textContent = "⏳ Saving MP4 to Android Downloads...";
+          const startResult = window.AndroidDownloader.startSave(fileName);
+          if (startResult !== "OK") throw new Error("Android save could not start: " + startResult);
 
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-
-        status.textContent =
-          "❤️ Your " + themeConfig.label + " MP4 is ready! Check Downloads.";
+          let saved = false;
+          try {
+            const bytes = new Uint8Array(await mp4Blob.arrayBuffer());
+            const chunkSize = 192 * 1024;
+            for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+              const part = bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length));
+              let binary = "";
+              for (let i = 0; i < part.length; i++) binary += String.fromCharCode(part[i]);
+              const result = window.AndroidDownloader.appendBase64Chunk(btoa(binary));
+              if (result !== "OK") throw new Error("Android MP4 write failed: " + result);
+              const percent = Math.min(99, Math.round(((offset + part.length) / bytes.length) * 100));
+              status.textContent = "⏳ Saving MP4 to Downloads: " + percent + "%";
+            }
+            const finishResult = window.AndroidDownloader.finishSave();
+            if (finishResult !== "OK:" + mp4Blob.size) {
+              throw new Error("Android MP4 save verification failed: " + finishResult);
+            }
+            saved = true;
+            status.textContent = "❤️ MP4 saved and verified in Android Downloads (" +
+              (mp4Blob.size / 1024 / 1024).toFixed(2) + " MB).";
+          } finally {
+            if (!saved && typeof window.AndroidDownloader.abortSave === "function") {
+              window.AndroidDownloader.abortSave();
+            }
+          }
+        } else {
+          const url = URL.createObjectURL(mp4Blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          status.textContent = "MP4 download was requested by your browser. Check its download list.";
+        }
 
         try {
           await ffmpeg.deleteFile("input.webm");

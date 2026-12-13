@@ -18,7 +18,7 @@
   const ctx = canvas.getContext("2d");
   const backgroundCanvas = document.createElement("canvas");
   const backgroundCtx = backgroundCanvas.getContext("2d");
-  let width = 0, height = 0, stars = [], foreground = [], start = performance.now();
+  let width = 0, height = 0, stars = [], foreground = [], fallingStars = [], start = performance.now(), animationFrame = 0;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function paintNebulaBackground() {
@@ -115,9 +115,16 @@
       shape:Math.random()<.58?"diamond":"orb",
       speed:.35+Math.random()*1.1
     }));
+    fallingStars = Array.from({length: 34}, () => ({
+      x:Math.random()*width, y:Math.random()*height,
+      speed:1.1+Math.random()*2.8, drift:(Math.random()-.5)*.9,
+      tail:12+Math.random()*28, width:.65+Math.random()*.9,
+      hue:[190,215,270,315,45][Math.floor(Math.random()*5)]
+    }));
   }
 
   function draw(now) {
+    if (document.body.dataset.activeTheme !== "galaxy") { animationFrame = 0; return; }
     ctx.clearRect(0,0,width,height);
     const elapsed=(now-start)/1000;
     const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
@@ -187,6 +194,21 @@
     }
     ctx.globalAlpha=1;ctx.shadowBlur=0;
 
+    // Falling shooting stars add a continuous downward cosmic-rain layer.
+    for(const star of fallingStars){
+      star.x += star.drift;
+      star.y += star.speed;
+      if(star.y > height + star.tail){ star.y = -star.tail; star.x = Math.random()*width; }
+      const color = "hsla("+star.hue+",100%,82%,.92)";
+      const trail = ctx.createLinearGradient(star.x-star.drift*star.tail,star.y-star.tail,star.x,star.y);
+      trail.addColorStop(0,"hsla("+star.hue+",100%,75%,0)");
+      trail.addColorStop(1,color);
+      ctx.strokeStyle=trail;ctx.lineWidth=star.width;ctx.shadowColor=color;ctx.shadowBlur=5;
+      ctx.beginPath();ctx.moveTo(star.x-star.drift*star.tail,star.y-star.tail);ctx.lineTo(star.x,star.y);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(star.x,star.y,1.1,0,Math.PI*2);ctx.fill();
+    }
+    ctx.shadowBlur=0;
+
     // Eight comets cross at staggered heights and speeds.
     for(let i=0;i<8;i++){
       const speed=7+i*1.65;
@@ -212,43 +234,39 @@
       ctx.fill();
       ctx.shadowBlur=0;
     }
-    if(!reduced) requestAnimationFrame(draw);
+    if(!reduced) animationFrame = requestAnimationFrame(draw);
   }
 
   function selectGalaxy() {
-    document.body.classList.remove("theme-autumn","theme-winter","theme-flowers","theme-garden");
-    document.body.classList.add("theme-galaxy");
-    document.body.dataset.activeTheme = "galaxy";
-    document.querySelectorAll(".theme-card").forEach(item => {
-      const active = item === card;
-      item.classList.toggle("active", active);
-      item.setAttribute("aria-pressed", String(active));
-    });
-    document.getElementById("themeStatus").textContent = "Galaxy Big Bang selected";
-    document.getElementById("sceneEyebrow").textContent = "THE BIRTH OF A GALAXY";
-    document.getElementById("sceneTitle").textContent = "A Universe of Possibilities";
-    document.getElementById("sceneDescription").textContent = "A radiant Big Bang blooms into stars, nebulae, and endless wonder.";
-    document.querySelector(".scene-bottom").textContent = "✦ FROM A SINGLE SPARK, A GALAXY IS BORN ✦";
-    const videoHeading = document.querySelector(".video-studio h2");
-    const videoButton = document.getElementById("videoBtn");
-    if (videoHeading) videoHeading.textContent = "Create a Galaxy Memory";
-    if (videoButton) videoButton.textContent = "Create Galaxy Big Bang MP4";
-    start = performance.now();
-    if (reduced) draw(start);
+    if (window.applyAutumnTreeTheme) window.applyAutumnTreeTheme("galaxy");
   }
 
-  card.addEventListener("click", selectGalaxy);
-  document.querySelectorAll('.theme-card:not([data-theme="galaxy"])').forEach(item => {
-    item.addEventListener("click", () => {
-      document.body.classList.remove("theme-galaxy");
-      const videoHeading = document.querySelector(".video-studio h2");
-      const videoButton = document.getElementById("videoBtn");
-      const name = item.querySelector("strong")?.textContent || "Autumn Tree";
-      if (videoHeading) videoHeading.textContent = "Make an " + name + " Memory";
-      if (videoButton) videoButton.textContent = "Create " + name + " MP4";
-    });
+  window.addEventListener("autumn-tree-theme-change", event => {
+    const theme = event.detail && event.detail.theme;
+    const videoHeading = document.querySelector(".video-studio h2");
+    const videoButton = document.getElementById("videoBtn");
+    const names = {
+      autumn:"Autumn Love", winter:"Winter & Snow Bear",
+      flowers:"Flowers Studio", garden:"Romantic Garden", galaxy:"Galaxy Big Bang"
+    };
+    const name = names[theme] || "Autumn Tree";
+    if (videoHeading) videoHeading.textContent = theme === "galaxy" ? "Create a Galaxy Memory" : "Make an " + name + " Memory";
+    if (videoButton) videoButton.textContent = theme === "galaxy" ? "Create Galaxy Big Bang MP4" : "Create " + name + " MP4";
+    if (theme === "galaxy") {
+      start = performance.now();
+      if (reduced) draw(start);
+      else if (!animationFrame) animationFrame = requestAnimationFrame(draw);
+    } else if (animationFrame) {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      ctx.clearRect(0,0,width,height);
+    }
   });
+  card.addEventListener("click", selectGalaxy);
   window.addEventListener("resize", resize);
   resize();
-  if (!reduced) requestAnimationFrame(draw);
+  if (document.body.dataset.activeTheme === "galaxy") {
+    if (reduced) draw(start);
+    else animationFrame = requestAnimationFrame(draw);
+  }
 })();

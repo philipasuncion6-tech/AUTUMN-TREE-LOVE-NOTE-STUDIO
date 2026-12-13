@@ -63,7 +63,8 @@ const particleSets = {
   autumn: ["🍁","🍂","🍃"],
   winter: ["❄️","❅","❆"],
   flowers: ["🌸","🌷","🌼","🌺"],
-  garden: ["🌹","💗","🌿","🌸"]
+  garden: ["🌹","💗","🌿","🌸"],
+  galaxy: ["✦","✧","⋆","✨","⭐"]
 };
 
 const themeArtwork = {
@@ -76,7 +77,8 @@ const sceneCopy = {
   autumn: {eyebrow:"AN AUTUMN MOMENT",title:"Meet Me Beneath the Tree",description:"Where golden leaves fall and beautiful memories begin.",art:""},
   winter: {eyebrow:"A WINTER WISH",title:"A Cozy Moment in the Snow",description:"Let gentle snowflakes make your message feel magical.",art:"❄️ 🐻 ❄️"},
   flowers: {eyebrow:"A GARDEN IN BLOOM",title:"Let Your Love Blossom",description:"Surround your heartfelt words with beautiful flowers.",art:"🌷 🌸 🌼"},
-  garden: {eyebrow:"A ROMANTIC ESCAPE",title:"A Rose Garden for Two",description:"A lovely place for messages filled with warmth and affection.",art:"🌹 💗 🌿"}
+  garden: {eyebrow:"A ROMANTIC ESCAPE",title:"A Rose Garden for Two",description:"A lovely place for messages filled with warmth and affection.",art:"🌹 💗 🌿"},
+  galaxy: {eyebrow:"THE BIRTH OF A GALAXY",title:"A Universe of Possibilities",description:"A radiant Big Bang blooms into stars, nebulae, and endless wonder.",art:"🌌 ✨"}
 };
 const familyCopy = {
   autumn: {eyebrow:"A SPECIAL FAMILY MOMENT",title:"Love Grows Beneath the Autumn Tree",description:"Some of life's most beautiful memories are made with the people closest to our hearts.",signature:"Together is a beautiful place to be. ❤️"},
@@ -117,7 +119,7 @@ function applyTheme(theme, save = true) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  document.body.classList.remove("theme-autumn","theme-winter","theme-flowers","theme-garden");
+  document.body.classList.remove("theme-autumn","theme-winter","theme-flowers","theme-garden","theme-galaxy");
   document.body.classList.add("theme-" + theme);
   document.body.dataset.activeTheme = theme;
   const copy = sceneCopy[theme];
@@ -126,7 +128,7 @@ function applyTheme(theme, save = true) {
   $("sceneDescription").textContent = copy.description;
   $("scene").dataset.sceneArt = copy.art;
   const artwork = themeArtwork[theme];
-  const previewSymbols = {autumn:"🍁",winter:"❄️",flowers:"🌸",garden:"🌹"};
+  const previewSymbols = {autumn:"🍁",winter:"❄️",flowers:"🌸",garden:"🌹",galaxy:"🌌"};
   const previewSymbol = $("previewSymbol");
   if (previewSymbol) previewSymbol.textContent = previewSymbols[theme] || "❤️";
   const artworkImage = $("themeArtworkImage");
@@ -152,7 +154,9 @@ function applyTheme(theme, save = true) {
     try { localStorage.setItem("autumnTreeTheme", theme); } catch (error) {}
   }
   resetParticles();
+  window.dispatchEvent(new CustomEvent("autumn-tree-theme-change", {detail:{theme}}));
 }
+window.applyAutumnTreeTheme = applyTheme;
 document.querySelectorAll(".theme-card").forEach(button => {
   button.addEventListener("click", () => {
     // Change the selected world and start its falling effect immediately.
