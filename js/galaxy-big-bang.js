@@ -88,7 +88,9 @@
   }
 
   function resize() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap phone preview pixel density to reduce GPU and memory pressure while keeping it crisp.
+    const mobileViewport = window.matchMedia("(max-width: 600px), (pointer: coarse)").matches;
+    const ratio = Math.min(window.devicePixelRatio || 1, mobileViewport ? 1.5 : 2);
     const rect = scene.getBoundingClientRect();
     width = Math.max(1, rect.width);
     height = Math.max(1, rect.height);
