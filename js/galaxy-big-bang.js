@@ -18,7 +18,7 @@
   const ctx = canvas.getContext("2d");
   const backgroundCanvas = document.createElement("canvas");
   const backgroundCtx = backgroundCanvas.getContext("2d");
-  let width = 0, height = 0, stars = [], start = performance.now();
+  let width = 0, height = 0, stars = [], foreground = [], start = performance.now();
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function paintNebulaBackground() {
@@ -93,21 +93,36 @@
     backgroundCanvas.height = Math.round(height * ratio);
     backgroundCtx.setTransform(ratio,0,0,ratio,0,0);
     paintNebulaBackground();
-    stars = Array.from({length: 300}, (_,i) => ({
+    stars = Array.from({length: 390}, (_,i) => ({
       arm:i%3, t:.28+Math.random()*4.15*Math.PI,
       phase:Math.random()*Math.PI*2, speed:.075+Math.random()*.045,
-      wobble:Math.random()*Math.PI*2, size:.55+Math.random()*1.35,
+      wobble:Math.random()*Math.PI*2, size:.6+Math.random()*1.55,
       twinkle:Math.random()*6.28
+    }));
+    // Near-camera diamond dust: larger, brighter particles with gentle parallax.
+    foreground = Array.from({length: 170}, () => ({
+      x:Math.random()*width, y:Math.random()*height,
+      drift:8+Math.random()*24, phase:Math.random()*Math.PI*2,
+      size:.8+Math.random()*1.35, color:Math.floor(Math.random()*6),
+      speed:.35+Math.random()*1.1
     }));
   }
 
   function draw(now) {
     ctx.clearRect(0,0,width,height);
-    ctx.drawImage(backgroundCanvas,0,0,width,height);
     const elapsed=(now-start)/1000;
-
-    // Particles travel on the same three spiral arms as the nebula artwork.
     const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
+
+    // The whole spiral gently breathes and turns, like an oscillating galaxy.
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(Math.sin(elapsed*.19)*.012);
+    const breathe=1+Math.sin(elapsed*.43)*.018;
+    ctx.scale(breathe,breathe);
+    ctx.translate(-cx,-cy);
+    ctx.drawImage(backgroundCanvas,0,0,width,height);
+
+    // Dense starlight follows the same three moving spiral arms.
     for(const star of stars){
       const t=.28+((star.t-.28+elapsed*star.speed)%(4.15*Math.PI));
       const r=Math.min(maxR*.94,7*Math.exp(.30*t));
@@ -123,20 +138,48 @@
     }
     ctx.globalAlpha=1;
     ctx.shadowBlur=0;
+    ctx.restore();
 
-    // Comets are separate overlay objects, gliding slowly across the fixed artwork.
-    for(let i=0;i<4;i++){
-      const speed=9+i*2.4;
+    // Foreground diamond particles sit in front of the galaxy for real depth.
+    for(const dust of foreground){
+      dust.x += Math.sin(elapsed*.34+dust.phase)*.16 + dust.drift*.002;
+      dust.y -= dust.speed*.10;
+      if(dust.x>width+3) dust.x=-3;
+      if(dust.y<-3){dust.y=height+3;dust.x=Math.random()*width;}
+      const pulse=Math.pow(Math.max(0,Math.sin(elapsed*(1.1+dust.speed*.35)+dust.phase)),7);
+      const radius=dust.size + pulse*1.05;
+      const colors=["#ffffff","#bdf6ff","#e9d5ff","#ffe5b8","#aaffec","#ffc7e9"];
+      const color=colors[dust.color];
+      ctx.globalAlpha=.30+pulse*.68;
+      ctx.fillStyle=color;
+      ctx.shadowColor=color;
+      ctx.shadowBlur=2+pulse*9;
+      ctx.fillRect(dust.x-radius*.5,dust.y-radius*.5,radius,radius);
+      if(pulse>.55){
+        ctx.globalAlpha=pulse*.82;
+        ctx.lineWidth=.7;
+        ctx.strokeStyle=color;
+        ctx.beginPath();
+        ctx.moveTo(dust.x-3-pulse*3,dust.y);ctx.lineTo(dust.x+3+pulse*3,dust.y);
+        ctx.moveTo(dust.x,dust.y-3-pulse*3);ctx.lineTo(dust.x,dust.y+3+pulse*3);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+    // Eight comets cross at staggered heights and speeds.
+    for(let i=0;i<8;i++){
+      const speed=7+i*1.65;
       const span=width+height*.35;
       const x=((elapsed*speed+i*span*.29)%span)-height*.18;
-      const y=height*(.18+i*.19)+Math.sin(elapsed*.045+i*2)*height*.12;
-      const tail=42+i*9;
+      const y=height*(.10+i*.105)+Math.sin(elapsed*.045+i*2)*height*.10;
+      const tail=34+i*5;
       const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
       gradient.addColorStop(0,"rgba(140,210,255,0)");
       gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
       gradient.addColorStop(1,"rgba(255,255,255,.95)");
       ctx.strokeStyle=gradient;
-      ctx.lineWidth=2.2;
+      ctx.lineWidth=i<4?2.2:1.45;
       ctx.beginPath();
       ctx.moveTo(x-tail,y-tail*.28);
       ctx.lineTo(x,y);
