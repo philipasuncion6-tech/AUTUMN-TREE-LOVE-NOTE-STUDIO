@@ -14,17 +14,17 @@ async function createAutumnTreeVideo() {
   videoBusy = true;
   button.disabled = true;
 
-  // 720p output with the original 540x960 scene coordinates scaled cleanly.
+  // 1080p output with the original 540x960 scene coordinates scaled cleanly.
   const canvas = document.createElement("canvas");
-  canvas.width = 720;
-  canvas.height = 1280;
+  canvas.width = 1080;
+  canvas.height = 1920;
   const ctx = canvas.getContext("2d");
-  ctx.scale(4 / 3, 4 / 3);
+  ctx.scale(2, 2);
   const galaxyBackground = document.createElement("canvas");
-  galaxyBackground.width = 720;
-  galaxyBackground.height = 1280;
+  galaxyBackground.width = 1080;
+  galaxyBackground.height = 1920;
   const galaxyBgCtx = galaxyBackground.getContext("2d");
-  galaxyBgCtx.scale(4 / 3, 4 / 3);
+  galaxyBgCtx.scale(2, 2);
 
   const recipient =
     document.getElementById("recipient").value.trim() || "Someone Special";
