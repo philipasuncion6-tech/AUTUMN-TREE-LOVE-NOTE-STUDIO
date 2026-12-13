@@ -185,13 +185,20 @@ async function createAutumnTreeVideo() {
           const x=(rand(2)*540+Math.sin(seconds*.10+seed)*5+540+drift)%540;
           const y=(rand(3)*960+960+Math.cos(seconds*.08+seed)*4-seconds*(2+rand(6)*3))%960;
           const pulse=Math.pow(Math.max(0,Math.sin(seconds*(.75+rand(4)*1.35)+seed)),6);
-          const radius=.8+rand(5)*1.15+pulse*.8;
-          const color=["#ffffff","#bdf6ff","#e9d5ff","#ffe5b8","#aaffec","#ffc7e9"][i%6];
-          ctx.globalAlpha=.28+pulse*.72;
-          ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=2+pulse*9;
-          ctx.fillRect(x-radius*.5,y-radius*.5,radius,radius);
+          const radius=.9+rand(5)*1.45+pulse*.9;
+          const color=["#ffffff","#4f9dff","#ff62b7","#ffd447","#8eeaff","#8fbdff","#d9e7ff","#f4a6ff"][i%8];
+          ctx.globalAlpha=.42+pulse*.58;
+          ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=3+pulse*11;
+          if(i%5===0 || i%5===3){
+            const metal=ctx.createRadialGradient(x-radius*.25,y-radius*.3,.1,x,y,radius*1.15);
+            metal.addColorStop(0,"#ffffff");metal.addColorStop(.28,color);metal.addColorStop(1,"rgba(12,20,48,.18)");
+            ctx.fillStyle=metal;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.fill();
+          }else{
+            ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+            ctx.fillRect(-radius*.42,-radius*.42,radius*.84,radius*.84);ctx.restore();
+          }
           if(pulse>.58){
-            ctx.globalAlpha=pulse*.8;ctx.lineWidth=.7;ctx.strokeStyle=color;
+            ctx.globalAlpha=pulse*.92;ctx.lineWidth=.85;ctx.strokeStyle=color;
             ctx.beginPath();ctx.moveTo(x-3-pulse*3,y);ctx.lineTo(x+3+pulse*3,y);
             ctx.moveTo(x,y-3-pulse*3);ctx.lineTo(x,y+3+pulse*3);ctx.stroke();
           }
