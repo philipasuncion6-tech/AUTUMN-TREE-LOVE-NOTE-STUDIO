@@ -206,13 +206,39 @@ try {
   }
   if (!mobileInfo.exportButtonVisible) throw new Error("MP4 export button is not visible in mobile viewport.");
   await mobilePage.screenshot({ path: path.join(output, "galaxy-big-bang-mobile-390x844.png"), fullPage: true });
+
+  // Verify the phone-sized export selects the lighter 720p profile.
+  await mobilePage.locator("#recipient").fill("Mobile Browser Test");
+  await mobilePage.locator("#message").fill("Optimized Galaxy Big Bang mobile export verification.");
+  const mobileDownloadPromise = mobilePage.waitForEvent("download", { timeout: 300000 });
+  await mobilePage.locator("#videoBtn").click();
+  await mobilePage.waitForFunction(() => {
+    const status = document.querySelector("#videoStatus")?.textContent || "";
+    return status.includes("MP4 is ready") || status.includes("MP4 ERROR");
+  }, undefined, { timeout: 300000 });
+  const mobileExportStatus = await mobilePage.locator("#videoStatus").textContent();
+  if (!mobileExportStatus.includes("MP4 is ready")) {
+    throw new Error("Mobile-profile MP4 export failed: " + mobileExportStatus);
+  }
+  const mobileDownload = await mobileDownloadPromise;
+  const mobileFile = path.join(output, "mobile-" + mobileDownload.suggestedFilename());
+  await mobileDownload.saveAs(mobileFile);
+  const mobileBytes = fs.readFileSync(mobileFile);
+  const mobileVideoInfo = readMp4VideoInfo(mobileBytes);
+  if (mobileVideoInfo.width !== 720 || mobileVideoInfo.height !== 1280) {
+    throw new Error("Unexpected mobile MP4 resolution: " + mobileVideoInfo.width + "x" + mobileVideoInfo.height + " (expected 720x1280).");
+  }
+  if (Math.abs(mobileVideoInfo.fps - 30) > 0.5 || mobileVideoInfo.durationSeconds < 14.5 || mobileVideoInfo.durationSeconds > 16.5) {
+    throw new Error("Mobile MP4 timing mismatch: " + JSON.stringify(mobileVideoInfo));
+  }
   const mobileUnexpected = mobileErrors.filter(message => !message.includes("favicon.ico"));
   if (mobileUnexpected.length) throw new Error("Mobile browser errors: " + mobileUnexpected.join(" | "));
   await mobilePage.close();
 
-  console.log("PASS: desktop MP4 export verified; mobile 390x844 viewport, canvas sizing, theme selection, and export button visibility verified; 15-second recording completed; MP4 container, video track, resolution, frame rate, and duration verified.");
+  console.log("PASS: desktop 1080p MP4 export and mobile 720p MP4 export verified; mobile 390x844 viewport, canvas sizing, theme selection, and export button visibility verified.");
   console.log("MP4: " + download.suggestedFilename() + " (" + bytes.length + " bytes)");
-  console.log("VIDEO: " + videoInfo.width + "x" + videoInfo.height + " @ " + videoInfo.fps.toFixed(3) + " FPS; " + videoInfo.durationSeconds.toFixed(2) + " seconds; " + videoInfo.sampleCount + " frames.");
+  console.log("DESKTOP VIDEO: " + videoInfo.width + "x" + videoInfo.height + " @ " + videoInfo.fps.toFixed(3) + " FPS; " + videoInfo.durationSeconds.toFixed(2) + " seconds; " + videoInfo.sampleCount + " frames.");
+  console.log("MOBILE VIDEO: " + mobileVideoInfo.width + "x" + mobileVideoInfo.height + " @ " + mobileVideoInfo.fps.toFixed(3) + " FPS; " + mobileVideoInfo.durationSeconds.toFixed(2) + " seconds; " + mobileVideoInfo.sampleCount + " frames; " + mobileBytes.length + " bytes.");
 } catch (error) {
   console.error("FAIL: " + (error.stack || error));
   process.exitCode = 1;
