@@ -63,6 +63,16 @@ try {
   const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
   await page.locator("#videoBtn").click();
 
+  // Wait for the export pipeline to report success or a useful error before
+  // waiting for the browser download event; this prevents silent 5-minute hangs.
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#videoStatus")?.textContent || "";
+    return status.includes("MP4 is ready") || status.includes("MP4 ERROR");
+  }, { timeout: 300000 });
+  const exportStatus = await page.locator("#videoStatus").textContent();
+  if (!exportStatus.includes("MP4 is ready")) {
+    throw new Error("MP4 export failed before download: " + exportStatus);
+  }
   const download = await downloadPromise;
   const file = path.join(output, download.suggestedFilename());
   await download.saveAs(file);
