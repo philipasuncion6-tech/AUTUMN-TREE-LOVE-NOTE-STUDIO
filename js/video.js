@@ -18,6 +18,10 @@ async function createAutumnTreeVideo() {
   canvas.width = 540;
   canvas.height = 960;
   const ctx = canvas.getContext("2d");
+  const galaxyBackground = document.createElement("canvas");
+  galaxyBackground.width = 540;
+  galaxyBackground.height = 960;
+  const galaxyBgCtx = galaxyBackground.getContext("2d");
 
   const recipient =
     document.getElementById("recipient").value.trim() || "Someone Special";
@@ -29,7 +33,8 @@ async function createAutumnTreeVideo() {
     autumn: {label:"Autumn Love", title:"AUTUMN TREE", subtitle:"A FAMILY MOMENT", colors:["#512b24","#a44e29","#251d20"], glow:"255,190,85", particles:["🍁","🍂","🍃"], filename:"Autumn-Love-Note",image:"assets/mother-daughter-autumn.jpg"},
     winter: {label:"Winter & Snow Bear", title:"WINTER WISHES", subtitle:"A COZY SNOWY MOMENT", colors:["#102b49","#4f83b5","#14243b"], glow:"185,225,255", particles:["❄️","❅","❆"], filename:"Winter-Snow-Bear-Love-Note",image:"assets/winter-snow-bear.svg"},
     flowers: {label:"Flowers Studio", title:"FLOWERS STUDIO", subtitle:"LET YOUR LOVE BLOSSOM", colors:["#54294c","#c66d91","#38233f"], glow:"255,190,220", particles:["🌷","🌸","🌼","🌺"], filename:"Flowers-Studio-Love-Note",image:"assets/flowers-studio.svg"},
-    garden: {label:"Romantic Garden", title:"ROMANTIC GARDEN", subtitle:"A ROSE GARDEN FOR TWO", colors:["#321d32","#8d3e61","#241b2c"], glow:"255,150,190", particles:["🌹","💗","🌿","🌸"], filename:"Romantic-Garden-Love-Note",image:"assets/romantic-garden.svg"}
+    garden: {label:"Romantic Garden", title:"ROMANTIC GARDEN", subtitle:"A ROSE GARDEN FOR TWO", colors:["#321d32","#8d3e61","#241b2c"], glow:"255,150,190", particles:["🌹","💗","🌿","🌸"], filename:"Romantic-Garden-Love-Note",image:"assets/romantic-garden.svg"},
+    galaxy: {label:"Galaxy Big Bang", title:"GALAXY BIG BANG", subtitle:"A UNIVERSE OF POSSIBILITIES", colors:["#050817","#18245a","#03040d"], glow:"160,145,255", particles:[], filename:"Galaxy-Big-Bang-Love-Note",image:null}
   };
   const themeConfig = themes[theme] || themes.autumn;
 
@@ -43,6 +48,7 @@ async function createAutumnTreeVideo() {
       const done = () => { if (!settled) { settled = true; resolve(); } };
       familyImage.onload = done;
       familyImage.onerror = () => { if (!settled) { settled = true; reject(new Error("Selected theme artwork could not be loaded.")); } };
+      if (!themeConfig.image) { done(); return; }
       familyImage.src = themeConfig.image;
       if (familyImage.complete && familyImage.naturalWidth) done();
     });
@@ -51,7 +57,7 @@ async function createAutumnTreeVideo() {
     // real autumn leaf symbols plus fresh green leaves.
     const leafSymbols = themeConfig.particles;
 
-    const leaves = Array.from({length: 38}, () => ({
+    const leaves = Array.from({length: theme === "galaxy" ? 0 : 38}, () => ({
       x: Math.random() * 540,
       y: Math.random() * 960,
       size: 10 + Math.random() * 15,
@@ -98,68 +104,108 @@ async function createAutumnTreeVideo() {
       return lines;
     }
 
+    function paintGalaxyBackground() {
+      const bg=galaxyBgCtx;
+      const base=bg.createLinearGradient(0,0,540,960);
+      base.addColorStop(0,"#050817"); base.addColorStop(.36,"#11102f");
+      base.addColorStop(.7,"#091b30"); base.addColorStop(1,"#080817");
+      bg.fillStyle=base; bg.fillRect(0,0,540,960);
+      // Fixed painterly nebula artwork, rendered once and reused for every frame.
+      const clouds=[
+        [145,350,410,"rgba(115,55,230,.43)"],[390,430,385,"rgba(20,150,235,.38)"],
+        [260,650,365,"rgba(230,45,155,.33)"],[105,690,315,"rgba(30,205,175,.29)"],
+        [435,245,335,"rgba(245,165,65,.28)"],[275,220,305,"rgba(105,120,255,.31)"],
+        [210,505,250,"rgba(255,125,190,.18)"]
+      ];
+      for(const c of clouds){
+        const haze=bg.createRadialGradient(c[0],c[1],2,c[0],c[1],c[2]);
+        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(","))+",.14)");
+        haze.addColorStop(1,"rgba(5,8,23,0)");
+        bg.fillStyle=haze; bg.fillRect(0,0,540,960);
+      }
+      // Three luminous nebula arms, painted along the shared spiral axis.
+      const cx=270,cy=480,maxR=440,armHues=[278,190,326];
+      for(let arm=0;arm<3;arm++){
+        for(const layer of [{w:42,a:.11},{w:22,a:.17},{w:8,a:.25}]){
+          bg.save();bg.globalAlpha=layer.a;
+          const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
+          grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
+          grad.addColorStop(.48,"hsla("+(armHues[arm]+22)+",100%,72%,.85)");
+          grad.addColorStop(1,"hsla("+(armHues[arm]+65)+",95%,68%,0)");
+          bg.strokeStyle=grad;bg.lineWidth=layer.w;bg.lineCap="round";bg.beginPath();
+          for(let step=0;step<=180;step++){
+            const t=.18+step/180*4.35*Math.PI,r=7*Math.exp(.30*t),ang=t+arm*Math.PI*2/3;
+            const x=cx+Math.cos(ang)*r*1.35,y=cy+Math.sin(ang)*r;
+            if(step===0)bg.moveTo(x,y);else bg.lineTo(x,y);
+          }
+          bg.stroke();bg.restore();
+        }
+      }
+      const dust=bg.createRadialGradient(270,460,80,270,460,690);
+      dust.addColorStop(0,"rgba(255,255,255,.035)"); dust.addColorStop(1,"rgba(0,0,0,.3)");
+      bg.fillStyle=dust; bg.fillRect(0,0,540,960);
+    }
+    if(theme==="galaxy") paintGalaxyBackground();
+
     function draw(elapsed) {
       const seconds = elapsed / 1000;
 
-      // Warm autumn sunset background
-      const bg = ctx.createLinearGradient(0, 0, 0, 960);
-      bg.addColorStop(0, themeConfig.colors[0]);
-      bg.addColorStop(.48, themeConfig.colors[1]);
-      bg.addColorStop(1, themeConfig.colors[2]);
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 540, 960);
-
-      // Golden sunset glow
-      const glow = ctx.createRadialGradient(
-        270, 420, 30, 270, 420, 440
-      );
-      glow.addColorStop(0, "rgba(" + themeConfig.glow + ",.35)");
-      glow.addColorStop(1, "rgba(" + themeConfig.glow + ",0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 100, 540, 650);
-
-      // Family artwork with gentle cinematic camera movement
-      const zoom = 1.015 + Math.sin(seconds * .45) * .012;
-      const w = 504 * zoom;
-      const h = 504 * zoom;
-      const x = (540 - w) / 2 + Math.sin(seconds * .3) * 2;
-      const y = 142 + (504 - h) / 2;
-
-      ctx.save();
-      roundedRect(13, 135, 514, 518, 20);
-      ctx.clip();
-      ctx.drawImage(familyImage, x, y, w, h);
-      ctx.restore();
-
-      // Golden frame
-      ctx.save();
-      ctx.strokeStyle = "#e9bd78";
-      ctx.lineWidth = 3;
-      roundedRect(13, 135, 514, 518, 20);
-      ctx.stroke();
-      ctx.restore();
-
-      // Animated foreground maple leaves
-      leaves.forEach(leaf => {
-        leaf.y += leaf.speed / 30;
-        leaf.x += Math.sin(seconds + leaf.angle) * leaf.drift / 30;
-        leaf.angle += leaf.spin / 30;
-
-        if (leaf.y > 980) {
-          leaf.y = -30;
-          leaf.x = Math.random() * 540;
+      if (theme === "galaxy") {
+        // Fixed nebula background; only particles and comets animate above it.
+        ctx.drawImage(galaxyBackground,0,0,540,960);
+        const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
+        for(let i=0;i<300;i++){
+          const seed=i*127.1;
+          const rand=n=>{const q=Math.sin(seed+n*78.233)*43758.5453;return q-Math.floor(q);};
+          const arm=i%3,t0=.28+rand(1)*4.15*Math.PI,phase=rand(2)*Math.PI*2;
+          const t=.28+((t0-.28+seconds*(.075+rand(3)*.045))%(4.15*Math.PI));
+          const r=Math.min(405,4*Math.exp(.19*t))+Math.sin(seconds*.55+phase)*2.4;
+          const angle=t+arm*Math.PI*2/3+Math.sin(seconds*.32+phase)*.035;
+          const x=270+Math.cos(angle)*r*1.35,y=480+Math.sin(angle)*r;
+          const shimmer=.28+.58*Math.abs(Math.sin(seconds*(.22+rand(4)*.35)+phase));
+          const color=particleColors[i%particleColors.length],radius=.45+rand(5)*1.05;
+          ctx.globalAlpha=shimmer;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=2+radius*2;
+          ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
         }
-
-        drawFallingLeaf(
-          leaf.x, leaf.y, leaf.size, leaf.symbol, leaf.angle
-        );
-      });
+        ctx.globalAlpha=1;ctx.shadowBlur=0;
+        // Four comets travel independently over the static nebula artwork.
+        for(let i=0;i<4;i++){
+          const speed=9+i*2.4,span=540+960*.35;
+          const x=((seconds*speed+i*span*.29)%span)-960*.18;
+          const y=190+i*145+Math.sin(seconds*.045+i*2)*105,tail=44+i*9;
+          const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
+          gradient.addColorStop(0,"rgba(140,210,255,0)");
+          gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+          gradient.addColorStop(1,"rgba(255,255,255,.95)");
+          ctx.strokeStyle=gradient;ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(x-tail,y-tail*.28);ctx.lineTo(x,y);ctx.stroke();
+          ctx.fillStyle="#fff";ctx.shadowColor=["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i];ctx.shadowBlur=7;
+          ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+        }
+      } else {
+        // Original four theme scenes are retained.
+        const bg = ctx.createLinearGradient(0, 0, 0, 960);
+        bg.addColorStop(0, themeConfig.colors[0]); bg.addColorStop(.48, themeConfig.colors[1]); bg.addColorStop(1, themeConfig.colors[2]);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 540, 960);
+        const glow = ctx.createRadialGradient(270, 420, 30, 270, 420, 440);
+        glow.addColorStop(0, "rgba(" + themeConfig.glow + ",.35)"); glow.addColorStop(1, "rgba(" + themeConfig.glow + ",0)");
+        ctx.fillStyle = glow; ctx.fillRect(0, 100, 540, 650);
+        const zoom = 1.015 + Math.sin(seconds * .45) * .012, w = 504 * zoom, h = 504 * zoom;
+        const x = (540 - w) / 2 + Math.sin(seconds * .3) * 2, y = 142 + (504 - h) / 2;
+        ctx.save(); roundedRect(13, 135, 514, 518, 20); ctx.clip(); ctx.drawImage(familyImage, x, y, w, h); ctx.restore();
+        ctx.save(); ctx.strokeStyle = "#e9bd78"; ctx.lineWidth = 3; roundedRect(13, 135, 514, 518, 20); ctx.stroke(); ctx.restore();
+        leaves.forEach(leaf => {
+          leaf.y += leaf.speed / 30; leaf.x += Math.sin(seconds + leaf.angle) * leaf.drift / 30; leaf.angle += leaf.spin / 30;
+          if (leaf.y > 980) { leaf.y = -30; leaf.x = Math.random() * 540; }
+          drawFallingLeaf(leaf.x, leaf.y, leaf.size, leaf.symbol, leaf.angle);
+        });
+      }
 
       // Title
       ctx.textAlign = "center";
       ctx.shadowColor = "#1e0d08";
       ctx.shadowBlur = 14;
-      ctx.fillStyle = "#ffe2ad";
+      ctx.fillStyle = theme === "galaxy" ? "#e5ddff" : "#ffe2ad";
       ctx.font = "bold 27px Georgia";
       ctx.fillText(themeConfig.title, 270, 53);
 
@@ -176,19 +222,19 @@ async function createAutumnTreeVideo() {
 
         ctx.shadowColor = "rgba(20,10,5,.4)";
         ctx.shadowBlur = 18;
-        ctx.fillStyle = "rgba(255,242,217,.96)";
-        ctx.strokeStyle = "#d7a65f";
+        ctx.fillStyle = theme === "galaxy" ? "rgba(237,235,255,.96)" : "rgba(255,242,217,.96)";
+        ctx.strokeStyle = theme === "galaxy" ? "#a995ff" : "#d7a65f";
         ctx.lineWidth = 2.5;
         roundedRect(28, 690, 484, 224, 20);
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        ctx.fillStyle = "#92572e";
+        ctx.fillStyle = theme === "galaxy" ? "#6952a8" : "#92572e";
         ctx.font = "bold 15px Georgia";
         ctx.fillText("A LITTLE NOTE FOR YOU", 270, 721);
 
-        ctx.fillStyle = "#633b27";
+        ctx.fillStyle = theme === "galaxy" ? "#342b58" : "#633b27";
         ctx.font = "bold 23px Georgia";
         ctx.fillText(recipient.slice(0, 30), 270, 755);
 
@@ -198,7 +244,7 @@ async function createAutumnTreeVideo() {
           ctx.fillText(line, 270, 790 + i * 25);
         });
 
-        ctx.fillStyle = "#a45b31";
+        ctx.fillStyle = theme === "galaxy" ? "#6550a0" : "#a45b31";
         ctx.font = "italic 16px Georgia";
         ctx.fillText("With love, always ♥", 270, 885);
 

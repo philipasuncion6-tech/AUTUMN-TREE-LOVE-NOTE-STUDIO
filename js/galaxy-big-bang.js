@@ -1,0 +1,191 @@
+/* Galaxy Big Bang theme — isolated from the four existing themes. */
+(() => {
+  const grid = document.querySelector(".theme-grid");
+  const scene = document.getElementById("scene");
+  if (!grid || !scene) return;
+
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "theme-card galaxy-art-card";
+  card.dataset.theme = "galaxy";
+  card.setAttribute("aria-pressed", "false");
+  card.innerHTML = '<span class="theme-art" aria-hidden="true">🌌 ✨</span><strong>Galaxy Big Bang</strong><small>Cosmic birth and starlight</small>';
+  grid.appendChild(card);
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "galaxyBigBangCanvas";
+  scene.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const backgroundCanvas = document.createElement("canvas");
+  const backgroundCtx = backgroundCanvas.getContext("2d");
+  let width = 0, height = 0, stars = [], start = performance.now();
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function paintNebulaBackground() {
+    const bg = backgroundCtx;
+    const base = bg.createLinearGradient(0, 0, width, height);
+    base.addColorStop(0, "#050817");
+    base.addColorStop(.36, "#11102f");
+    base.addColorStop(.7, "#091b30");
+    base.addColorStop(1, "#080817");
+    bg.fillStyle = base;
+    bg.fillRect(0, 0, width, height);
+
+    // Static, painterly nebula artwork. This layer is painted once and cached.
+    const unit = Math.max(width, height);
+    const clouds = [
+      [width*.27,height*.40,unit*.66,"rgba(115,55,230,.42)"],
+      [width*.70,height*.46,unit*.62,"rgba(20,150,235,.37)"],
+      [width*.48,height*.69,unit*.58,"rgba(230,45,155,.32)"],
+      [width*.18,height*.72,unit*.48,"rgba(30,205,175,.28)"],
+      [width*.82,height*.25,unit*.50,"rgba(245,165,65,.27)"],
+      [width*.52,height*.22,unit*.46,"rgba(105,120,255,.30)"],
+      [width*.38,height*.54,unit*.35,"rgba(255,125,190,.17)"]
+    ];
+    for (const cloud of clouds) {
+      const haze=bg.createRadialGradient(cloud[0],cloud[1],2,cloud[0],cloud[1],cloud[2]);
+      haze.addColorStop(0,cloud[3]);
+      haze.addColorStop(.43,cloud[3].slice(0,cloud[3].lastIndexOf(","))+",.13)");
+      haze.addColorStop(1,"rgba(5,8,23,0)");
+      bg.fillStyle=haze;
+      bg.fillRect(0,0,width,height);
+    }
+    // Three luminous, curved nebula arms share one spiral axis.
+    const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
+    const armHues=[278,190,326];
+    for(let arm=0;arm<3;arm++){
+      const startAngle=arm*Math.PI*2/3;
+      for(const layer of [{w:38,a:.10},{w:20,a:.16},{w:7,a:.24}]){
+        bg.save(); bg.globalAlpha=layer.a;
+        const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
+        grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
+        grad.addColorStop(.48,"hsla("+(armHues[arm]+22)+",100%,72%,.85)");
+        grad.addColorStop(1,"hsla("+(armHues[arm]+65)+",95%,68%,0)");
+        bg.strokeStyle=grad; bg.lineWidth=layer.w; bg.lineCap="round";
+        bg.beginPath();
+        for(let step=0;step<=180;step++){
+          const t=.18+step/180*4.35*Math.PI;
+          const r=7*Math.exp(.30*t);
+          const ang=t+startAngle;
+          const x=cx+Math.cos(ang)*r*1.35;
+          const y=cy+Math.sin(ang)*r;
+          if(step===0) bg.moveTo(x,y); else bg.lineTo(x,y);
+        }
+        bg.stroke(); bg.restore();
+      }
+    }
+    const dust=bg.createRadialGradient(width*.5,height*.48,unit*.08,width*.5,height*.48,unit*.72);
+    dust.addColorStop(0,"rgba(255,255,255,.035)");
+    dust.addColorStop(1,"rgba(0,0,0,.28)");
+    bg.fillStyle=dust;
+    bg.fillRect(0,0,width,height);
+  }
+
+  function resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = scene.getBoundingClientRect();
+    width = Math.max(1, rect.width);
+    height = Math.max(1, rect.height);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    backgroundCanvas.width = Math.round(width * ratio);
+    backgroundCanvas.height = Math.round(height * ratio);
+    backgroundCtx.setTransform(ratio,0,0,ratio,0,0);
+    paintNebulaBackground();
+    stars = Array.from({length: 300}, (_,i) => ({
+      arm:i%3, t:.28+Math.random()*4.15*Math.PI,
+      phase:Math.random()*Math.PI*2, speed:.075+Math.random()*.045,
+      wobble:Math.random()*Math.PI*2, size:.55+Math.random()*1.35,
+      twinkle:Math.random()*6.28
+    }));
+  }
+
+  function draw(now) {
+    ctx.clearRect(0,0,width,height);
+    ctx.drawImage(backgroundCanvas,0,0,width,height);
+    const elapsed=(now-start)/1000;
+
+    // Particles travel on the same three spiral arms as the nebula artwork.
+    const cx=width*.5, cy=height*.5, maxR=Math.min(width,height)*.46;
+    for(const star of stars){
+      const t=.28+((star.t-.28+elapsed*star.speed)%(4.15*Math.PI));
+      const r=Math.min(maxR*.94,7*Math.exp(.30*t));
+      const angle=t+star.arm*Math.PI*2/3+Math.sin(elapsed*.32+star.wobble)*.035;
+      const radial=r+Math.sin(elapsed*.55+star.phase)*2.4;
+      const x=cx+Math.cos(angle)*radial*1.35;
+      const y=cy+Math.sin(angle)*radial;
+      const alpha=.34+.55*Math.abs(Math.sin(now*.00035+star.twinkle));
+      ctx.globalAlpha=alpha;
+      ctx.fillStyle=["#fff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"][Math.floor(star.twinkle*3)%7];
+      ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=3+star.size*2;
+      ctx.beginPath(); ctx.arc(x,y,star.size*.72,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.shadowBlur=0;
+
+    // Comets are separate overlay objects, gliding slowly across the fixed artwork.
+    for(let i=0;i<4;i++){
+      const speed=9+i*2.4;
+      const span=width+height*.35;
+      const x=((elapsed*speed+i*span*.29)%span)-height*.18;
+      const y=height*(.18+i*.19)+Math.sin(elapsed*.045+i*2)*height*.12;
+      const tail=42+i*9;
+      const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
+      gradient.addColorStop(0,"rgba(140,210,255,0)");
+      gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+      gradient.addColorStop(1,"rgba(255,255,255,.95)");
+      ctx.strokeStyle=gradient;
+      ctx.lineWidth=2.2;
+      ctx.beginPath();
+      ctx.moveTo(x-tail,y-tail*.28);
+      ctx.lineTo(x,y);
+      ctx.stroke();
+      ctx.fillStyle="#fff";
+      ctx.shadowColor=["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i];
+      ctx.shadowBlur=8;
+      ctx.beginPath();
+      ctx.arc(x,y,1.5,0,Math.PI*2);
+      ctx.fill();
+      ctx.shadowBlur=0;
+    }
+    if(!reduced) requestAnimationFrame(draw);
+  }
+
+  function selectGalaxy() {
+    document.body.classList.remove("theme-autumn","theme-winter","theme-flowers","theme-garden");
+    document.body.classList.add("theme-galaxy");
+    document.body.dataset.activeTheme = "galaxy";
+    document.querySelectorAll(".theme-card").forEach(item => {
+      const active = item === card;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    document.getElementById("themeStatus").textContent = "Galaxy Big Bang selected";
+    document.getElementById("sceneEyebrow").textContent = "THE BIRTH OF A GALAXY";
+    document.getElementById("sceneTitle").textContent = "A Universe of Possibilities";
+    document.getElementById("sceneDescription").textContent = "A radiant Big Bang blooms into stars, nebulae, and endless wonder.";
+    document.querySelector(".scene-bottom").textContent = "✦ FROM A SINGLE SPARK, A GALAXY IS BORN ✦";
+    const videoHeading = document.querySelector(".video-studio h2");
+    const videoButton = document.getElementById("videoBtn");
+    if (videoHeading) videoHeading.textContent = "Create a Galaxy Memory";
+    if (videoButton) videoButton.textContent = "Create Galaxy Big Bang MP4";
+    start = performance.now();
+    if (reduced) draw(start);
+  }
+
+  card.addEventListener("click", selectGalaxy);
+  document.querySelectorAll('.theme-card:not([data-theme="galaxy"])').forEach(item => {
+    item.addEventListener("click", () => {
+      document.body.classList.remove("theme-galaxy");
+      const videoHeading = document.querySelector(".video-studio h2");
+      const videoButton = document.getElementById("videoBtn");
+      const name = item.querySelector("strong")?.textContent || "Autumn Tree";
+      if (videoHeading) videoHeading.textContent = "Make an " + name + " Memory";
+      if (videoButton) videoButton.textContent = "Create " + name + " MP4";
+    });
+  });
+  window.addEventListener("resize", resize);
+  resize();
+  if (!reduced) requestAnimationFrame(draw);
+})();
