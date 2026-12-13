@@ -34,13 +34,13 @@
     // Static, painterly nebula artwork. This layer is painted once and cached.
     const unit = Math.max(width, height);
     const clouds = [
-      [width*.27,height*.40,unit*.66,"rgba(115,55,230,.42)"],
-      [width*.70,height*.46,unit*.62,"rgba(20,150,235,.37)"],
-      [width*.48,height*.69,unit*.58,"rgba(230,45,155,.32)"],
-      [width*.18,height*.72,unit*.48,"rgba(30,205,175,.28)"],
-      [width*.82,height*.25,unit*.50,"rgba(245,165,65,.27)"],
-      [width*.52,height*.22,unit*.46,"rgba(105,120,255,.30)"],
-      [width*.38,height*.54,unit*.35,"rgba(255,125,190,.17)"]
+      [width*.27,height*.40,unit*.66,"rgba(115,55,230,.27)"],
+      [width*.70,height*.46,unit*.62,"rgba(20,150,235,.24)"],
+      [width*.48,height*.69,unit*.58,"rgba(230,45,155,.22)"],
+      [width*.18,height*.72,unit*.48,"rgba(30,205,175,.19)"],
+      [width*.82,height*.25,unit*.50,"rgba(245,165,65,.19)"],
+      [width*.52,height*.22,unit*.46,"rgba(105,120,255,.21)"],
+      [width*.38,height*.54,unit*.35,"rgba(255,125,190,.12)"]
     ];
     for (const cloud of clouds) {
       const haze=bg.createRadialGradient(cloud[0],cloud[1],2,cloud[0],cloud[1],cloud[2]);
@@ -55,7 +55,7 @@
     const armHues=[278,190,326];
     for(let arm=0;arm<3;arm++){
       const startAngle=arm*Math.PI*2/3;
-      for(const layer of [{w:38,a:.10},{w:20,a:.16},{w:7,a:.24}]){
+      for(const layer of [{w:38,a:.055},{w:20,a:.10},{w:7,a:.19},{w:2.4,a:.48}]){
         bg.save(); bg.globalAlpha=layer.a;
         const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
         grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
@@ -74,6 +74,12 @@
         bg.stroke(); bg.restore();
       }
     }
+    const core=bg.createRadialGradient(cx,cy,1,cx,cy,Math.min(width,height)*.115);
+    core.addColorStop(0,"rgba(255,255,255,.95)");
+    core.addColorStop(.12,"rgba(220,235,255,.72)");
+    core.addColorStop(.34,"rgba(155,135,255,.25)");
+    core.addColorStop(1,"rgba(120,100,255,0)");
+    bg.fillStyle=core; bg.beginPath(); bg.arc(cx,cy,Math.min(width,height)*.115,0,Math.PI*2); bg.fill();
     const dust=bg.createRadialGradient(width*.5,height*.48,unit*.08,width*.5,height*.48,unit*.72);
     dust.addColorStop(0,"rgba(255,255,255,.035)");
     dust.addColorStop(1,"rgba(0,0,0,.28)");
@@ -154,7 +160,7 @@
       ctx.globalAlpha=.42+pulse*.58;
       ctx.fillStyle=color;
       ctx.shadowColor=color;
-      ctx.shadowBlur=3+pulse*11;
+      ctx.shadowBlur=2+pulse*6;
       if(dust.shape==="orb"){
         const metal=ctx.createRadialGradient(dust.x-radius*.25,dust.y-radius*.3,.1,dust.x,dust.y,radius*1.15);
         metal.addColorStop(0,"#ffffff");
