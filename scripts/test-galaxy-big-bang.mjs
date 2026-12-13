@@ -31,6 +31,73 @@ const server = http.createServer((req, res) => {
   });
 });
 
+function readMp4VideoInfo(buffer) {
+  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+  const readType = offset => buffer.toString("ascii", offset + 4, offset + 8);
+  function children(start, end) {
+    const atoms = [];
+    let offset = start;
+    while (offset + 8 <= end) {
+      let size = view.getUint32(offset);
+      const type = readType(offset);
+      let header = 8;
+      if (size === 1) {
+        if (offset + 16 > end) throw new Error("Truncated extended MP4 atom: " + type);
+        const large = view.getBigUint64(offset + 8);
+        if (large > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("MP4 atom is too large.");
+        size = Number(large);
+        header = 16;
+      } else if (size === 0) {
+        size = end - offset;
+      }
+      if (size < header || offset + size > end) throw new Error("Invalid MP4 atom size: " + type);
+      atoms.push({ type, start: offset, data: offset + header, end: offset + size });
+      offset += size;
+    }
+    return atoms;
+  }
+  const top = children(0, buffer.length);
+  const moov = top.find(atom => atom.type === "moov");
+  if (!moov) throw new Error("MP4 movie metadata (moov) is missing.");
+  for (const trak of children(moov.data, moov.end).filter(atom => atom.type === "trak")) {
+    const trakAtoms = children(trak.data, trak.end);
+    const tkhd = trakAtoms.find(atom => atom.type === "tkhd");
+    const mdia = trakAtoms.find(atom => atom.type === "mdia");
+    if (!tkhd || !mdia) continue;
+    const mdiaAtoms = children(mdia.data, mdia.end);
+    const hdlr = mdiaAtoms.find(atom => atom.type === "hdlr");
+    if (!hdlr || readType(hdlr.data + 4) !== "vide") continue;
+    const version = view.getUint8(tkhd.data);
+    const dimensionsOffset = version === 1 ? 88 : 76;
+    const width = view.getUint32(tkhd.data + dimensionsOffset) / 65536;
+    const height = view.getUint32(tkhd.data + dimensionsOffset + 4) / 65536;
+    const mdhd = mdiaAtoms.find(atom => atom.type === "mdhd");
+    const minf = mdiaAtoms.find(atom => atom.type === "minf");
+    if (!mdhd || !minf) throw new Error("MP4 video timing metadata is incomplete.");
+    const mdhdVersion = view.getUint8(mdhd.data);
+    const timescale = view.getUint32(mdhd.data + (mdhdVersion === 1 ? 20 : 12));
+    const duration = mdhdVersion === 1
+      ? Number(view.getBigUint64(mdhd.data + 24))
+      : view.getUint32(mdhd.data + 16);
+    const stbl = children(minf.data, minf.end).find(atom => atom.type === "stbl");
+    const stts = stbl && children(stbl.data, stbl.end).find(atom => atom.type === "stts");
+    if (!stts || !timescale || !duration) throw new Error("MP4 video frame timing table is missing.");
+    const entries = view.getUint32(stts.data + 4);
+    let sampleCount = 0;
+    let sampleDuration = 0;
+    let cursor = stts.data + 8;
+    for (let i = 0; i < entries; i++, cursor += 8) {
+      const count = view.getUint32(cursor);
+      const delta = view.getUint32(cursor + 4);
+      sampleCount += count;
+      sampleDuration += count * delta;
+    }
+    const fps = sampleDuration ? sampleCount * timescale / sampleDuration : 0;
+    return { width, height, fps, durationSeconds: duration / timescale, sampleCount };
+  }
+  throw new Error("MP4 contains no readable video track.");
+}
+
 let browser;
 try {
   await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
@@ -79,6 +146,16 @@ try {
   const bytes = fs.readFileSync(file);
   if (bytes.length < 10000) throw new Error("MP4 output is unexpectedly small: " + bytes.length);
   if (bytes.toString("ascii", 4, 8) !== "ftyp") throw new Error("Downloaded file does not contain an MP4 ftyp signature.");
+  const videoInfo = readMp4VideoInfo(bytes);
+  if (videoInfo.width !== 540 || videoInfo.height !== 960) {
+    throw new Error("Unexpected MP4 resolution: " + videoInfo.width + "x" + videoInfo.height + " (expected current baseline 540x960).");
+  }
+  if (Math.abs(videoInfo.fps - 30) > 0.5) {
+    throw new Error("Unexpected MP4 frame rate: " + videoInfo.fps.toFixed(3) + " FPS (expected 30 FPS).");
+  }
+  if (videoInfo.durationSeconds < 14.5 || videoInfo.durationSeconds > 16.5) {
+    throw new Error("Unexpected MP4 duration: " + videoInfo.durationSeconds.toFixed(2) + " seconds.");
+  }
   if (!download.suggestedFilename().endsWith("Galaxy-Big-Bang-Love-Note.mp4")) {
     throw new Error("Unexpected MP4 filename: " + download.suggestedFilename());
   }
@@ -89,8 +166,9 @@ try {
   const unexpected = pageErrors.filter(message => !message.includes("favicon.ico"));
   if (unexpected.length) throw new Error("Browser console/page errors: " + unexpected.join(" | "));
 
-  console.log("PASS: five themes displayed; Galaxy selection activated; 15-second animation recorded; FFmpeg produced a valid MP4 container.");
+  console.log("PASS: five themes displayed; Galaxy selected; 15-second recording completed; MP4 container, video track, resolution, frame rate, and duration verified.");
   console.log("MP4: " + download.suggestedFilename() + " (" + bytes.length + " bytes)");
+  console.log("VIDEO: " + videoInfo.width + "x" + videoInfo.height + " @ " + videoInfo.fps.toFixed(3) + " FPS; " + videoInfo.durationSeconds.toFixed(2) + " seconds; " + videoInfo.sampleCount + " frames.");
 } catch (error) {
   console.error("FAIL: " + (error.stack || error));
   process.exitCode = 1;
