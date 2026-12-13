@@ -14,14 +14,22 @@ async function createAutumnTreeVideo() {
   videoBusy = true;
   button.disabled = true;
 
+  // Use a lighter 720p profile on phones and retain 1080p on larger screens.
+  // Both profiles render the same 540x960 composition with clean integer scaling.
+  const mobileExport = window.matchMedia("(max-width: 600px), (pointer: coarse)").matches;
+  const outputWidth = mobileExport ? 720 : 1080;
+  const outputHeight = mobileExport ? 1280 : 1920;
+  const renderScale = outputWidth / 540;
   const canvas = document.createElement("canvas");
-  canvas.width = 540;
-  canvas.height = 960;
+  canvas.width = outputWidth;
+  canvas.height = outputHeight;
   const ctx = canvas.getContext("2d");
+  ctx.scale(renderScale, renderScale);
   const galaxyBackground = document.createElement("canvas");
-  galaxyBackground.width = 540;
-  galaxyBackground.height = 960;
+  galaxyBackground.width = outputWidth;
+  galaxyBackground.height = outputHeight;
   const galaxyBgCtx = galaxyBackground.getContext("2d");
+  galaxyBgCtx.scale(renderScale, renderScale);
 
   const recipient =
     document.getElementById("recipient").value.trim() || "Someone Special";
@@ -41,7 +49,7 @@ async function createAutumnTreeVideo() {
   const familyImage = new Image();
 
   try {
-    status.textContent = "Preparing your " + themeConfig.label + " video scene...";
+    status.textContent = "Preparing your " + themeConfig.label + " " + (mobileExport ? "mobile 720p" : "1080p") + " video scene...";
 
     await new Promise((resolve, reject) => {
       let settled = false;
@@ -111,22 +119,26 @@ async function createAutumnTreeVideo() {
       base.addColorStop(.7,"#091b30"); base.addColorStop(1,"#080817");
       bg.fillStyle=base; bg.fillRect(0,0,540,960);
       // Fixed painterly nebula artwork, rendered once and reused for every frame.
+      const unit=960;
       const clouds=[
-        [145,350,410,"rgba(115,55,230,.43)"],[390,430,385,"rgba(20,150,235,.38)"],
-        [260,650,365,"rgba(230,45,155,.33)"],[105,690,315,"rgba(30,205,175,.29)"],
-        [435,245,335,"rgba(245,165,65,.28)"],[275,220,305,"rgba(105,120,255,.31)"],
-        [210,505,250,"rgba(255,125,190,.18)"]
+        [540*.27,960*.40,unit*.66,"rgba(115,55,230,.15)"],
+        [540*.70,960*.46,unit*.62,"rgba(20,150,235,.14)"],
+        [540*.48,960*.69,unit*.58,"rgba(230,45,155,.135)"],
+        [540*.18,960*.72,unit*.48,"rgba(30,205,175,.11)"],
+        [540*.82,960*.25,unit*.50,"rgba(245,165,65,.11)"],
+        [540*.52,960*.22,unit*.46,"rgba(105,120,255,.125)"],
+        [540*.38,960*.54,unit*.35,"rgba(255,125,190,.065)"]
       ];
       for(const c of clouds){
         const haze=bg.createRadialGradient(c[0],c[1],2,c[0],c[1],c[2]);
-        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(","))+",.14)");
+        haze.addColorStop(0,c[3]); haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(","))+",.055)");
         haze.addColorStop(1,"rgba(5,8,23,0)");
         bg.fillStyle=haze; bg.fillRect(0,0,540,960);
       }
       // Three luminous nebula arms, painted along the shared spiral axis.
-      const cx=270,cy=480,maxR=440,armHues=[278,190,326];
+      const cx=270,cy=480,maxR=Math.min(540,960)*.46,armHues=[278,190,326];
       for(let arm=0;arm<3;arm++){
-        for(const layer of [{w:42,a:.11},{w:22,a:.17},{w:8,a:.25}]){
+        for(const layer of [{w:38,a:.02},{w:20,a:.045},{w:7,a:.19},{w:2.4,a:.48}]){
           bg.save();bg.globalAlpha=layer.a;
           const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
           grad.addColorStop(0,"hsla("+armHues[arm]+",95%,66%,0)");
@@ -141,8 +153,15 @@ async function createAutumnTreeVideo() {
           bg.stroke();bg.restore();
         }
       }
+      const coreRadius=Math.min(540,960)*.115;
+      const core=bg.createRadialGradient(cx,cy,1,cx,cy,coreRadius);
+      core.addColorStop(0,"rgba(255,255,255,.95)");
+      core.addColorStop(.12,"rgba(220,235,255,.72)");
+      core.addColorStop(.34,"rgba(155,135,255,.25)");
+      core.addColorStop(1,"rgba(120,100,255,0)");
+      bg.fillStyle=core;bg.beginPath();bg.arc(cx,cy,coreRadius,0,Math.PI*2);bg.fill();
       const dust=bg.createRadialGradient(270,460,80,270,460,690);
-      dust.addColorStop(0,"rgba(255,255,255,.035)"); dust.addColorStop(1,"rgba(0,0,0,.3)");
+      dust.addColorStop(0,"rgba(255,255,255,.018)"); dust.addColorStop(1,"rgba(0,0,0,.34)");
       bg.fillStyle=dust; bg.fillRect(0,0,540,960);
     }
     if(theme==="galaxy") paintGalaxyBackground();
@@ -150,16 +169,31 @@ async function createAutumnTreeVideo() {
     function draw(elapsed) {
       const seconds = elapsed / 1000;
 
+      // Clear every frame before the breathing/rotation transform so old edge
+      // pixels cannot remain visible outside the transformed Galaxy background.
+      ctx.clearRect(0, 0, 540, 960);
       if (theme === "galaxy") {
-        // Fixed nebula background; only particles and comets animate above it.
+        ctx.fillStyle = "#050817";
+        ctx.fillRect(0, 0, 540, 960);
+      }
+
+      if (theme === "galaxy") {
+        // Match the live preview: gently oscillating spiral and a layered star field.
+        const cx=270,cy=480;
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.rotate(Math.sin(seconds*.19)*.012);
+        const breathe=1+Math.sin(seconds*.43)*.018;
+        ctx.scale(breathe,breathe);
+        ctx.translate(-cx,-cy);
         ctx.drawImage(galaxyBackground,0,0,540,960);
         const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
-        for(let i=0;i<300;i++){
+        for(let i=0;i<390;i++){
           const seed=i*127.1;
           const rand=n=>{const q=Math.sin(seed+n*78.233)*43758.5453;return q-Math.floor(q);};
           const arm=i%3,t0=.28+rand(1)*4.15*Math.PI,phase=rand(2)*Math.PI*2;
           const t=.28+((t0-.28+seconds*(.075+rand(3)*.045))%(4.15*Math.PI));
-          const r=Math.min(405,4*Math.exp(.19*t))+Math.sin(seconds*.55+phase)*2.4;
+          const r=Math.min(Math.min(540,960)*.46*.94,7*Math.exp(.30*t))+Math.sin(seconds*.55+phase)*2.4;
           const angle=t+arm*Math.PI*2/3+Math.sin(seconds*.32+phase)*.035;
           const x=270+Math.cos(angle)*r*1.35,y=480+Math.sin(angle)*r;
           const shimmer=.28+.58*Math.abs(Math.sin(seconds*(.22+rand(4)*.35)+phase));
@@ -168,16 +202,46 @@ async function createAutumnTreeVideo() {
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
         }
         ctx.globalAlpha=1;ctx.shadowBlur=0;
-        // Four comets travel independently over the static nebula artwork.
-        for(let i=0;i<4;i++){
-          const speed=9+i*2.4,span=540+960*.35;
+        ctx.restore();
+
+        // Near-camera diamond dust: 170 crisp, colorful particles with independent twinkles.
+        for(let i=0;i<170;i++){
+          const seed=i*91.73;
+          const rand=n=>{const q=Math.sin(seed+n*41.17)*43758.5453;return q-Math.floor(q);};
+          const drift=seconds*(3+rand(1)*5);
+          const x=(rand(2)*540+Math.sin(seconds*.10+seed)*5+540+drift)%540;
+          const y=(rand(3)*960+960+Math.cos(seconds*.08+seed)*4-seconds*(2+rand(6)*3))%960;
+          const pulse=Math.pow(Math.max(0,Math.sin(seconds*(.75+rand(4)*1.35)+seed)),6);
+          const radius=.9+rand(5)*1.45+pulse*.9;
+          const color=["#ffffff","#4f9dff","#ff62b7","#ffd447","#8eeaff","#8fbdff","#d9e7ff","#f4a6ff"][i%8];
+          ctx.globalAlpha=.42+pulse*.58;
+          ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=2+pulse*6;
+          if(i%5===0 || i%5===3){
+            const metal=ctx.createRadialGradient(x-radius*.25,y-radius*.3,.1,x,y,radius*1.15);
+            metal.addColorStop(0,"#ffffff");metal.addColorStop(.28,color);metal.addColorStop(1,"rgba(12,20,48,.18)");
+            ctx.fillStyle=metal;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.fill();
+          }else{
+            ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+            ctx.fillRect(-radius*.42,-radius*.42,radius*.84,radius*.84);ctx.restore();
+          }
+          if(pulse>.58){
+            ctx.globalAlpha=pulse*.92;ctx.lineWidth=.85;ctx.strokeStyle=color;
+            ctx.beginPath();ctx.moveTo(x-3-pulse*3,y);ctx.lineTo(x+3+pulse*3,y);
+            ctx.moveTo(x,y-3-pulse*3);ctx.lineTo(x,y+3+pulse*3);ctx.stroke();
+          }
+        }
+        ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+        // Eight comets cross the foreground at staggered heights and speeds.
+        for(let i=0;i<8;i++){
+          const speed=7+i*1.65,span=540+960*.35;
           const x=((seconds*speed+i*span*.29)%span)-960*.18;
-          const y=190+i*145+Math.sin(seconds*.045+i*2)*105,tail=44+i*9;
+          const y=96+i*100.8+Math.sin(seconds*.045+i*2)*96,tail=34+i*5;
           const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
           gradient.addColorStop(0,"rgba(140,210,255,0)");
-          gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+          gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i%4]);
           gradient.addColorStop(1,"rgba(255,255,255,.95)");
-          ctx.strokeStyle=gradient;ctx.lineWidth=2;
+          ctx.strokeStyle=gradient;ctx.lineWidth=i<4?2.2:1.45;
           ctx.beginPath();ctx.moveTo(x-tail,y-tail*.28);ctx.lineTo(x,y);ctx.stroke();
           ctx.fillStyle="#fff";ctx.shadowColor=["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i];ctx.shadowBlur=7;
           ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
@@ -407,7 +471,7 @@ await ffmpeg.exec([
     }
 
     status.textContent =
-      "Recording your 15-second " + themeConfig.label + " video...";
+      "Recording your 15-second " + themeConfig.label + " " + (mobileExport ? "720p mobile" : "1080p") + " video...";
 
     recorder.start(250);
     requestAnimationFrame(animate);
