@@ -151,10 +151,17 @@ async function createAutumnTreeVideo() {
       const seconds = elapsed / 1000;
 
       if (theme === "galaxy") {
-        // Fixed nebula background; only particles and comets animate above it.
+        // Match the live preview: gently oscillating spiral and a layered star field.
+        const cx=270,cy=480;
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.rotate(Math.sin(seconds*.19)*.012);
+        const breathe=1+Math.sin(seconds*.43)*.018;
+        ctx.scale(breathe,breathe);
+        ctx.translate(-cx,-cy);
         ctx.drawImage(galaxyBackground,0,0,540,960);
         const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
-        for(let i=0;i<300;i++){
+        for(let i=0;i<390;i++){
           const seed=i*127.1;
           const rand=n=>{const q=Math.sin(seed+n*78.233)*43758.5453;return q-Math.floor(q);};
           const arm=i%3,t0=.28+rand(1)*4.15*Math.PI,phase=rand(2)*Math.PI*2;
@@ -168,14 +175,37 @@ async function createAutumnTreeVideo() {
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
         }
         ctx.globalAlpha=1;ctx.shadowBlur=0;
-        // Four comets travel independently over the static nebula artwork.
-        for(let i=0;i<4;i++){
-          const speed=9+i*2.4,span=540+960*.35;
-          const x=((seconds*speed+i*span*.29)%span)-960*.18;
-          const y=190+i*145+Math.sin(seconds*.045+i*2)*105,tail=44+i*9;
+        ctx.restore();
+
+        // Near-camera diamond dust: 170 crisp, colorful particles with independent twinkles.
+        for(let i=0;i<170;i++){
+          const seed=i*91.73;
+          const rand=n=>{const q=Math.sin(seed+n*41.17)*43758.5453;return q-Math.floor(q);};
+          const drift=seconds*(3+rand(1)*5);
+          const x=(rand(2)*540+Math.sin(seconds*.10+seed)*5+540+drift)%540;
+          const y=(rand(3)*960+960+Math.cos(seconds*.08+seed)*4-seconds*(2+rand(6)*3))%960;
+          const pulse=Math.pow(Math.max(0,Math.sin(seconds*(.75+rand(4)*1.35)+seed)),6);
+          const radius=.8+rand(5)*1.15+pulse*.8;
+          const color=["#ffffff","#bdf6ff","#e9d5ff","#ffe5b8","#aaffec","#ffc7e9"][i%6];
+          ctx.globalAlpha=.28+pulse*.72;
+          ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=2+pulse*9;
+          ctx.fillRect(x-radius*.5,y-radius*.5,radius,radius);
+          if(pulse>.58){
+            ctx.globalAlpha=pulse*.8;ctx.lineWidth=.7;ctx.strokeStyle=color;
+            ctx.beginPath();ctx.moveTo(x-3-pulse*3,y);ctx.lineTo(x+3+pulse*3,y);
+            ctx.moveTo(x,y-3-pulse*3);ctx.lineTo(x,y+3+pulse*3);ctx.stroke();
+          }
+        }
+        ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+        // Eight comets cross the foreground at staggered heights and speeds.
+        for(let i=0;i<8;i++){
+          const speed=7+i*1.65,span=540+960*.35;
+          const x=((seconds*speed+i*span*.137)%span)-960*.18;
+          const y=96+i*100.8+Math.sin(seconds*.045+i*2)*96,tail=34+i*5;
           const gradient=ctx.createLinearGradient(x-tail,y-tail*.28,x,y);
           gradient.addColorStop(0,"rgba(140,210,255,0)");
-          gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i]);
+          gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i%4]);
           gradient.addColorStop(1,"rgba(255,255,255,.95)");
           ctx.strokeStyle=gradient;ctx.lineWidth=2;
           ctx.beginPath();ctx.moveTo(x-tail,y-tail*.28);ctx.lineTo(x,y);ctx.stroke();
