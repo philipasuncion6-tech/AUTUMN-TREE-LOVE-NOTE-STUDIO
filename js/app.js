@@ -119,7 +119,7 @@ function applyTheme(theme, save = true) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  document.body.classList.remove("theme-autumn","theme-winter","theme-flowers","theme-garden");
+  document.body.classList.remove("theme-autumn","theme-winter","theme-flowers","theme-garden","theme-galaxy");
   document.body.classList.add("theme-" + theme);
   document.body.dataset.activeTheme = theme;
   const copy = sceneCopy[theme];
